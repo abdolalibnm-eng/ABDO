@@ -14,6 +14,7 @@ import { LanguageSwitcher } from "./LanguageSwitcher";
 import { MobileMenu } from "./MobileMenu";
 import { NAV_CATEGORIES, categoryHref } from "./navLinks";
 import { Wordmark } from "./Wordmark";
+import { AnnouncementBar } from "./AnnouncementBar";
 
 function NavLinks() {
   const { t } = useTranslation();
@@ -88,7 +89,8 @@ export function Header() {
           transparent ? "border-transparent bg-transparent text-fg" : "border-line bg-bg text-fg",
         )}
       >
-        <div className="mx-auto grid h-full max-w-site grid-cols-[1fr_auto_1fr] items-center px-2 sm:px-6 lg:px-10">
+        <AnnouncementBar />
+        <div className="mx-auto grid h-header-row max-w-site grid-cols-[1fr_auto_1fr] items-center px-2 sm:px-6 lg:px-10">
           <div className="flex items-center">
             <button
               type="button"

@@ -1,4 +1,3 @@
-import { STORE_CONFIG } from "@/lib/config";
 import { dictionaries, translate } from "@/lib/i18n/dictionaries";
 import type { Order } from "@/types";
 import { formatPhone, formatPrice } from "./format";
@@ -36,6 +35,7 @@ export function buildOrderMessage(order: Order): string {
   }
 
   lines.push(
+    `${t("whatsapp.delivery")}: ${order.deliveryFee > 0 ? price(order.deliveryFee) : t("whatsapp.deliveryFree")}`,
     `*${t("whatsapp.total")}: ${price(order.total)}*`,
     t("whatsapp.payment"),
     divider,
@@ -51,9 +51,9 @@ export function buildOrderMessage(order: Order): string {
   return lines.join("\n");
 }
 
-/** wa.me link to the store with the order pre-filled. */
-export function buildStoreWhatsAppLink(order: Order): string {
-  return `https://wa.me/${STORE_CONFIG.whatsappNumber}?text=${encodeURIComponent(buildOrderMessage(order))}`;
+/** wa.me link to the store (number from the owner's settings) with the order pre-filled. */
+export function buildStoreWhatsAppLink(order: Order, storeNumber: string): string {
+  return `https://wa.me/${storeNumber}?text=${encodeURIComponent(buildOrderMessage(order))}`;
 }
 
 /** wa.me link from the admin to a customer. */
@@ -67,8 +67,8 @@ export function buildCustomerWhatsAppLink(order: Order): string {
 }
 
 /** Generic contact link to the store (footer). */
-export function buildContactLink(): string {
-  return `https://wa.me/${STORE_CONFIG.whatsappNumber}`;
+export function buildContactLink(storeNumber: string): string {
+  return `https://wa.me/${storeNumber}`;
 }
 
 /** wa.me link from the admin to any customer phone (Customers page). */

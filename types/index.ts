@@ -83,6 +83,8 @@ export interface Order {
   items: OrderItem[];
   subtotal: number;
   discount: number;
+  /** Delivery fee charged on this order (0 when free). */
+  deliveryFee: number;
   total: number;
   discountCode?: string;
   customer: Customer;
@@ -171,3 +173,35 @@ export interface CustomerSummary {
   totalSpent: number;
   lastOrderAt: string | null;
 }
+
+/** Store-wide settings the owner edits in the admin (store_settings table). */
+export interface StoreSettings {
+  /** International format, digits only (e.g. 212646104559). */
+  whatsappNumber: string;
+  /** Announcement bar text; an empty string hides the bar for that language. */
+  announcement: LocalizedText;
+  /** Delivery fee in MAD (0 = always free). */
+  deliveryFee: number;
+  /** Orders at or above this amount (after discount) ship free; null = never. */
+  freeDeliveryThreshold: number | null;
+  /** Changes whenever the catalog changes (drives live storefront reloads). */
+  catalogVersion: string;
+}
+
+export interface PriceChange {
+  id: number;
+  productId: string;
+  oldPrice: number;
+  newPrice: number;
+  oldCompareAtPrice: number | null;
+  newCompareAtPrice: number | null;
+  changedAt: string;
+}
+
+export interface BulkPriceChange {
+  id: string;
+  price: number;
+  compareAtPrice: number | null;
+}
+
+export type BulkProductAction = "sold_out" | "restock" | "hide" | "show";

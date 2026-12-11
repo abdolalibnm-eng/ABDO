@@ -1,5 +1,6 @@
 "use client";
 
+import { ADMIN_BASE } from "@/lib/admin/routes";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useMemo, type ReactNode } from "react";
@@ -89,7 +90,7 @@ export function Overview() {
           {ORDER_STATUSES.map((status) => (
             <li key={status} className="bg-surface">
               <Link
-                href={`/admin/orders?status=${status}`}
+                href={`${ADMIN_BASE}/orders?status=${status}`}
                 className="flex flex-col gap-3 p-4 transition-colors hover:bg-elevated"
               >
                 <OrderStatusBadge status={status} />
@@ -138,7 +139,7 @@ export function Overview() {
                 <li key={product.id} className="flex items-start gap-3 py-3">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-danger" strokeWidth={1.5} aria-hidden />
                   <div className="flex flex-1 flex-col gap-1">
-                    <Link href={`/admin/products?edit=${product.id}`} className="link-underline self-start text-sm text-fg">
+                    <Link href={`${ADMIN_BASE}/products?edit=${product.id}`} className="link-underline self-start text-sm text-fg">
                       {l(product.name)}
                     </Link>
                     <span className="text-xs text-muted">
@@ -157,7 +158,7 @@ export function Overview() {
           {recent.map((order) => (
             <li key={order.id}>
               <Link
-                href={`/admin/orders?id=${order.id}`}
+                href={`${ADMIN_BASE}/orders?id=${order.id}`}
                 className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 transition-colors hover:text-fg"
               >
                 <span className="w-36 text-sm font-medium tabular-nums text-fg" dir="ltr">
@@ -171,7 +172,7 @@ export function Overview() {
             </li>
           ))}
         </ul>
-        <Link href="/admin/orders" className="mt-4 inline-flex h-11 items-center gap-2 text-2xs uppercase tracking-label text-fg">
+        <Link href={`${ADMIN_BASE}/orders`} className="mt-4 inline-flex h-11 items-center gap-2 text-2xs uppercase tracking-label text-fg">
           <span className="link-underline">{t("common.viewAll")}</span>
           <ArrowRight className="rtl-flip h-3.5 w-3.5" strokeWidth={1.5} aria-hidden />
         </Link>

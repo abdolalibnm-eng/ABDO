@@ -1,9 +1,9 @@
 import { getSupabase } from "@/lib/supabase/client";
 import { PRODUCT_IMAGES_BUCKET, SUPABASE_URL } from "@/lib/supabase/env";
-import type { Product, StockBySize } from "@/types";
+import type { BulkPriceChange, BulkProductAction, PriceChange, Product, StockBySize } from "@/types";
 import { RepositoryError, type ProductRepository } from "../types";
 import { check, checkMaybe, toRepositoryError } from "./errors";
-import { PRODUCT_SELECT, toProduct } from "./mappers";
+import { PRODUCT_SELECT, toPriceChange, toProduct } from "./mappers";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PUBLIC_PREFIX = `${SUPABASE_URL}/storage/v1/object/public/${PRODUCT_IMAGES_BUCKET}/`;
@@ -18,6 +18,14 @@ async function storagePathsOf(productId: string): Promise<string[]> {
     await getSupabase().from("product_images").select("storage_path").eq("product_id", productId),
   );
   return rows.flatMap((r) => (r.storage_path ? [r.storage_path] : []));
+}
+
+/** Paths no product_images row references any more (duplicated products share files). */
+async function unusedPaths(paths: string[]): Promise<string[]> {
+  if (paths.length === 0) return [];
+  const rows = check(await getSupabase().from("product_images").select("storage_path").in("storage_path", paths));
+  const used = new Set(rows.map((r) => r.storage_path));
+  return paths.filter((p) => !used.has(p));
 }
 
 /** Best effort: a leftover file is harmless, a failed save is not. */
@@ -77,16 +85,14 @@ export class SupabaseProductRepository implements ProductRepository {
     );
 
     const kept = new Set(product.images.map(storagePathFromUrl));
-    await removeFiles(previousPaths.filter((p) => !kept.has(p)));
+    await removeFiles(await unusedPaths(previousPaths.filter((p) => !kept.has(p))));
     return this.getById(id);
   }
 
-  async remove(id: string): Promise<void> {
-    const paths = await storagePathsOf(id);
-    const { error, count } = await getSupabase().from("products").delete({ count: "exact" }).eq("id", id);
-    if (error) throw toRepositoryError(error);
-    if (count === 0) throw new RepositoryError("forbidden");
-    await removeFiles(paths);
+  async removeMany(ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+    const orphaned = check(await getSupabase().rpc("admin_delete_products", { p_ids: ids }));
+    await removeFiles(orphaned);
   }
 
   async setStock(id: string, stock: StockBySize): Promise<Product> {
@@ -100,6 +106,45 @@ export class SupabaseProductRepository implements ProductRepository {
     );
     if (!row) throw new RepositoryError("forbidden");
     return toProduct(row);
+  }
+
+  async setPrice(id: string, price: number, compareAtPrice: number | null): Promise<Product> {
+    const row = checkMaybe(
+      await getSupabase()
+        .from("products")
+        .update({ price, compare_at_price: compareAtPrice })
+        .eq("id", id)
+        .select(PRODUCT_SELECT)
+        .maybeSingle(),
+    );
+    if (!row) throw new RepositoryError("forbidden");
+    return toProduct(row);
+  }
+
+  async bulkSetPrices(changes: BulkPriceChange[]): Promise<number> {
+    return check(
+      await getSupabase().rpc("admin_bulk_set_prices", {
+        p_changes: changes.map((c) => ({ id: c.id, price: c.price, compare_at_price: c.compareAtPrice })),
+      }),
+    );
+  }
+
+  async bulkAction(ids: string[], action: BulkProductAction, quantity = 0): Promise<number> {
+    return check(
+      await getSupabase().rpc("admin_bulk_products", { p_ids: ids, p_action: action, p_quantity: quantity }),
+    );
+  }
+
+  async priceHistory(productId: string): Promise<PriceChange[]> {
+    const rows = check(
+      await getSupabase()
+        .from("product_price_history")
+        .select("*")
+        .eq("product_id", productId)
+        .order("changed_at", { ascending: false })
+        .limit(100),
+    );
+    return rows.map(toPriceChange);
   }
 
   async uploadImage(file: Blob): Promise<string> {

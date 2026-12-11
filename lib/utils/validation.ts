@@ -231,3 +231,48 @@ export const discountFormSchema = z
   });
 
 export type DiscountFormValues = z.infer<typeof discountFormSchema>;
+
+/* ------------------------------------------------------------------ */
+/* Owner settings                                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Store WhatsApp number in wa.me format (digits only, 212…). Accepts what an
+ * owner is likely to type: 0646104559, +212 6 46 10 45 59, 00212646104559.
+ */
+export function normalizeStoreWhatsApp(raw: string): string {
+  let digits = raw.replace(/\D/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (/^0[5-7]\d{8}$/.test(digits)) digits = `212${digits.slice(1)}`;
+  return digits;
+}
+
+const wholeMad = (max: number) =>
+  z
+    .string()
+    .trim()
+    .regex(/^\d+$/, msg("validation.wholeNumber"))
+    .transform(Number)
+    .pipe(z.number().int().min(0).max(max, msg("validation.wholeNumber")));
+
+export const storeSettingsSchema = z.object({
+  whatsappNumber: z
+    .string()
+    .transform(normalizeStoreWhatsApp)
+    .pipe(z.string().regex(/^212[5-7]\d{8}$/, msg("validation.whatsappInvalid"))),
+  announcementEn: z.string().trim().max(160, msg("validation.announcementLong")),
+  announcementAr: z.string().trim().max(160, msg("validation.announcementLong")),
+  deliveryFee: wholeMad(10000),
+  freeDeliveryThreshold: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || (/^\d+$/.test(v) && Number(v) > 0), msg("validation.wholeNumber"))
+    .transform((v) => (v === "" ? null : Number(v))),
+});
+export type StoreSettingsField = keyof z.input<typeof storeSettingsSchema>;
+
+export const changePasswordSchema = z
+  .object({ current: z.string().min(1, msg("validation.passwordRequired")), password: passwordField, confirm: z.string() })
+  .refine((d) => d.password === d.confirm, { path: ["confirm"], message: "validation.passwordMismatch" })
+  .refine((d) => d.password !== d.current, { path: ["password"], message: "auth.errors.samePassword" });
+export type ChangePasswordField = keyof z.input<typeof changePasswordSchema>;

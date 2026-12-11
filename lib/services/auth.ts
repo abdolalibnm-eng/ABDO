@@ -96,6 +96,16 @@ export async function updatePassword(password: string): Promise<AuthResult> {
   return error ? { ok: false, error: mapError(error) } : { ok: true, data: undefined };
 }
 
+/** Re-checks the current password before setting a new one (owner settings page). */
+export async function changePassword(current: string, next: string): Promise<AuthResult> {
+  const { data } = await getSupabase().auth.getUser();
+  const email = data.user?.email;
+  if (!email) return { ok: false, error: "auth.errors.generic" };
+  const check = await getSupabase().auth.signInWithPassword({ email, password: current });
+  if (check.error) return { ok: false, error: "auth.errors.wrongCurrentPassword" };
+  return updatePassword(next);
+}
+
 /** Sends a confirmation link to the new address; the change applies once it is clicked. */
 export async function updateEmail(email: string): Promise<AuthResult> {
   const { error } = await getSupabase().auth.updateUser(

@@ -1,5 +1,6 @@
 "use client";
 
+import { ADMIN_BASE } from "@/lib/admin/routes";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Ban, Check, MessageCircle, Phone, Send, Truck } from "lucide-react";
@@ -119,7 +120,7 @@ export function OrderDetail({ order: selected, onClose }: OrderDetailProps) {
                 <span>{order.customer.city}</span>
                 <span className="pt-1 text-xs text-muted">
                   {order.userId ? (
-                    <Link href={`/admin/customers?id=${order.userId}`} className="link-underline">
+                    <Link href={`${ADMIN_BASE}/customers?id=${order.userId}`} className="link-underline">
                       {t("admin.ordersPage.account")}
                     </Link>
                   ) : (
@@ -176,6 +177,12 @@ export function OrderDetail({ order: selected, onClose }: OrderDetailProps) {
                     <dd className="tabular-nums">-{formatPrice(order.discount, locale)}</dd>
                   </div>
                 )}
+                <div className="flex justify-between">
+                  <dt className="text-muted">{t("cart.shipping")}</dt>
+                  <dd className="tabular-nums">
+                    {order.deliveryFee > 0 ? formatPrice(order.deliveryFee, locale) : t("cart.shippingFree")}
+                  </dd>
+                </div>
                 <div className="flex justify-between border-t border-line pt-2 font-medium">
                   <dt>{t("admin.ordersPage.total")}</dt>
                   <dd className="tabular-nums">{formatPrice(order.total, locale)}</dd>

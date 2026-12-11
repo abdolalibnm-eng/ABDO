@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowUpRight, Banknote, MessageCircle, RefreshCw, Truck, UserRound } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/useTranslation";
+import { useStoreSettingsStore } from "@/lib/store/storeSettingsStore";
 import { buildContactLink } from "@/lib/utils/whatsapp";
 import { STORE_CONFIG } from "@/lib/config";
 import { NAV_CATEGORIES, categoryHref } from "./navLinks";
@@ -10,6 +11,7 @@ import { Wordmark } from "./Wordmark";
 
 export function Footer() {
   const { t } = useTranslation();
+  const whatsappNumber = useStoreSettingsStore((s) => s.settings.whatsappNumber);
   return (
     <footer className="border-t border-line bg-bg">
       <div className="mx-auto grid max-w-site gap-12 px-6 py-16 sm:grid-cols-2 lg:grid-cols-4 lg:px-10">
@@ -51,7 +53,7 @@ export function Footer() {
             </li>
             <li>
               <a
-                href={buildContactLink()}
+                href={buildContactLink(whatsappNumber)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group flex min-h-11 items-center gap-3"

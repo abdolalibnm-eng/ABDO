@@ -11,6 +11,7 @@ import { useTranslation } from "@/lib/i18n/useTranslation";
 import { repositories } from "@/lib/repositories";
 import { useAuthStore } from "@/lib/store/authStore";
 import { useOrderStore } from "@/lib/store/orderStore";
+import { useStoreSettingsStore } from "@/lib/store/storeSettingsStore";
 import { toast } from "@/lib/store/toastStore";
 import { formatDate, formatPhone, formatPrice } from "@/lib/utils/format";
 import { buildStoreWhatsAppLink } from "@/lib/utils/whatsapp";
@@ -31,6 +32,7 @@ interface OrderReceiptProps {
  */
 export function OrderReceipt({ id, token, isNew }: OrderReceiptProps) {
   const { t, locale } = useTranslation();
+  const whatsappNumber = useStoreSettingsStore((s) => s.settings.whatsappNumber);
   const authStatus = useAuthStore((s) => s.status);
   const signedIn = authStatus === "signedIn";
   const cached = useOrderStore((s) => s.orders.find((o) => o.id === id));
@@ -87,7 +89,7 @@ export function OrderReceipt({ id, token, isNew }: OrderReceiptProps) {
   }
 
   // Message language follows the language the customer has selected right now.
-  const waLink = buildStoreWhatsAppLink({ ...order, locale });
+  const waLink = buildStoreWhatsAppLink({ ...order, locale }, whatsappNumber);
 
   const copyId = async () => {
     try {
@@ -210,7 +212,9 @@ export function OrderReceipt({ id, token, isNew }: OrderReceiptProps) {
           )}
           <div className="flex justify-between">
             <dt className="text-muted">{t("cart.shipping")}</dt>
-            <dd className="text-fg">{t("cart.shippingFree")}</dd>
+            <dd className="tabular-nums text-fg">
+              {order.deliveryFee > 0 ? formatPrice(order.deliveryFee, locale) : t("cart.shippingFree")}
+            </dd>
           </div>
           <div className="mt-2 flex justify-between border-t border-line pt-3">
             <dt className="text-xs uppercase leading-6 tracking-label text-fg">{t("cart.total")}</dt>

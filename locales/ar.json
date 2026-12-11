@@ -25,7 +25,8 @@
     "search": "بحث",
     "language": "اللغة",
     "switchTo": "English",
-    "switchToLabel": "تغيير اللغة إلى الإنجليزية"
+    "switchToLabel": "تغيير اللغة إلى الإنجليزية",
+    "announcement": "إعلان"
   },
   "nav": {
     "shop": "المتجر",
@@ -183,7 +184,8 @@
     "codeMinOrder": "أضف {amount} لاستعمال هذا الكود (الحد الأدنى {min}).",
     "codeEmpty": "أدخل الكود أولاً.",
     "taxesNote": "ادفع نقداً عند وصول طلبك.",
-    "updateCart": "تحديث السلة"
+    "updateCart": "تحديث السلة",
+    "freeDeliveryHint": "أضف {amount} للحصول على توصيل مجاني."
   },
   "checkout": {
     "title": "إتمام الطلب",
@@ -266,7 +268,11 @@
     "passwordShort": "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.",
     "passwordMismatch": "كلمتا المرور غير متطابقتين.",
     "streetRequired": "أدخل عنوان الشارع.",
-    "labelLong": "يجب ألا يتجاوز الاسم 40 حرفاً."
+    "labelLong": "يجب ألا يتجاوز الاسم 40 حرفاً.",
+    "whatsappInvalid": "أدخل رقمًا مغربيًا، مثل 0646104559 أو 212646104559.",
+    "wholeNumber": "أدخل عددًا صحيحًا بالدرهم.",
+    "announcementLong": "يجب ألا يتجاوز 160 حرفًا.",
+    "passwordRequired": "أدخل كلمة المرور الحالية."
   },
   "order": {
     "title": "تم تأكيد الطلب",
@@ -307,7 +313,9 @@
     "address": "العنوان",
     "notes": "ملاحظات",
     "payment": "الدفع: عند الاستلام",
-    "adminGreeting": "مرحباً {name}، معك زازا شوب بخصوص طلبك {id}."
+    "adminGreeting": "مرحباً {name}، معك زازا شوب بخصوص طلبك {id}.",
+    "delivery": "التوصيل",
+    "deliveryFree": "مجاني"
   },
   "status": {
     "pending": "قيد الانتظار",
@@ -378,7 +386,7 @@
       "add": "إضافة منتج",
       "edit": "تعديل المنتج",
       "new": "منتج جديد",
-      "empty": "لا توجد منتجات تطابق بحثك.",
+      "empty": "لا توجد منتجات بعد.",
       "emptyCta": "إضافة منتج",
       "product": "المنتج",
       "category": "الفئة",
@@ -393,15 +401,48 @@
       "restock": "إعادة التخزين",
       "restockAmount": "وحدات لكل مقاس",
       "restockConfirm": "إضافة الوحدات",
-      "deleteTitle": "حذف المنتج؟",
-      "deleteBody": "سيتم حذف \"{name}\" نهائياً. الطلبات السابقة تحتفظ بنسختها.",
-      "deleted": "تم حذف المنتج",
+      "deleteTitle": "حذف نهائي؟",
+      "deleteBody": "سيُحذف \"{name}\" نهائيًا. تحتفظ الطلبات السابقة بنسختها. لإبقائه مع إزالته من المتجر، قم بإخفائه بدلًا من ذلك.",
       "saved": "تم حفظ المنتج",
-      "soldOutDone": "تم تحديد {name} كنافد",
-      "restocked": "تمت إعادة تخزين {name}",
       "editLabel": "تعديل {name}",
       "deleteLabel": "حذف {name}",
-      "viewInStore": "عرض في المتجر"
+      "viewInStore": "عرض في المتجر",
+      "noMatch": "لا توجد منتجات تطابق هذه الفلاتر.",
+      "actionFailed": "لم تنجح العملية. تحقق من الاتصال وحاول مرة أخرى.",
+      "allCategories": "كل الفئات",
+      "filterCategory": "تصفية حسب الفئة",
+      "filterStatus": "تصفية حسب الحالة",
+      "statusFilter": {
+        "all": "كل الحالات",
+        "active": "ظاهر",
+        "hidden": "مخفي",
+        "soldOut": "نفدت الكمية"
+      },
+      "visible": "ظاهر",
+      "toggleVisible": "إظهار أو إخفاء {name} في المتجر",
+      "selectAll": "تحديد كل المنتجات المعروضة",
+      "select": "تحديد {name}",
+      "selectedCount": "تم تحديد {count}",
+      "clearSelection": "إلغاء التحديد",
+      "bulkActions": "إجراءات للمنتجات المحددة",
+      "nProducts": "{count} منتجات",
+      "hide": "إخفاء",
+      "show": "إظهار",
+      "duplicate": "نسخ",
+      "duplicateLabel": "نسخ {name}",
+      "duplicated": "تم إنشاء نسخة من {name}. ستبقى مخفية حتى تقوم بإظهارها.",
+      "historyLabel": "سجل أسعار {name}",
+      "editPrice": "تغيير سعر {name}",
+      "editStock": "تغيير مخزون المقاس {size} لـ {name}",
+      "priceSaved": "سعر {name} أصبح {price}",
+      "stockSaved": "{name}: المقاس {size} أصبح {count}",
+      "deletedCount": "تم حذف {count}",
+      "bulkDone": {
+        "sold_out": "تم تعليم {count} كنافدة",
+        "restock": "تمت إعادة تخزين {count}",
+        "hide": "تم إخفاء {count} من المتجر",
+        "show": "{count} ظاهرة في المتجر"
+      }
     },
     "form": {
       "basics": "الأساسيات",
@@ -430,7 +471,7 @@
       "featured": "مميز",
       "featuredHint": "يظهر في قسم الإصدار المميز",
       "images": "الصور",
-      "imagesHint": "صورتان على الأقل. الأولى هي الغلاف، والثانية تظهر عند التمرير.",
+      "imagesHint": "صورتان على الأقل. اسحب لإعادة الترتيب: الصورة الأولى هي الغلاف والثانية تظهر عند التمرير.",
       "imageUrl": "رابط الصورة",
       "imageUrlPlaceholder": "https://images.unsplash.com/...",
       "addUrl": "إضافة الرابط",
@@ -521,13 +562,6 @@
       "disableShort": "تعطيل"
     },
     "customers": "العملاء",
-    "login": {
-      "title": "دخول الإدارة",
-      "body": "سجّل الدخول بحساب مسؤول.",
-      "notAdmin": "هذا الحساب لا يملك صلاحيات الإدارة.",
-      "switchAccount": "تسجيل الخروج وتغيير الحساب",
-      "notConfigured": "لم يتم إعداد Supabase. أضف NEXT_PUBLIC_SUPABASE_URL و NEXT_PUBLIC_SUPABASE_ANON_KEY إلى .env.local."
-    },
     "customersPage": {
       "title": "العملاء",
       "count": "{count} عميل",
@@ -550,7 +584,75 @@
       "noPhone": "غير متوفر",
       "never": "أبداً"
     },
-    "saveFailedForbidden": "غير مسموح. سجّل الدخول مجدداً بحساب مسؤول."
+    "saveFailedForbidden": "غير مسموح. سجّل الدخول مجدداً بحساب مسؤول.",
+    "settings": "الإعدادات",
+    "bulkPrice": {
+      "open": "تغيير الأسعار",
+      "title": "تغيير الأسعار",
+      "scope": "أي منتجات",
+      "scopeSelected": "المحددة ({count})",
+      "scopeCategory": "فئة",
+      "scopeAll": "كل المنتجات ({count})",
+      "direction": "التغيير",
+      "increase": "زيادة",
+      "decrease": "تخفيض",
+      "by": "بـ",
+      "amountPercent": "النسبة المئوية",
+      "amountFixed": "المبلغ (درهم)",
+      "roundToNine": "تقريب الأسعار لتنتهي بـ 9 (مثل 349، 399)",
+      "alsoCompareAt": "تغيير الأسعار القديمة (المشطوبة) أيضًا",
+      "preview": "معاينة: سيتغير {count} سعرًا",
+      "previewTable": "معاينة الأسعار",
+      "product": "المنتج",
+      "oldPrice": "الآن",
+      "newPrice": "بعد",
+      "invalid": "أقل من 1 درهم",
+      "invalidRows": "{count} أسعار ستنخفض تحت 1 درهم. استخدم مبلغًا أصغر.",
+      "compareAtRemoved": "حُذف السعر القديم",
+      "noProducts": "لا توجد منتجات في هذا التحديد.",
+      "apply": "تطبيق على {count} منتجات",
+      "done": "تم تحديث {count} أسعار",
+      "failed": "لم تتغير الأسعار. حاول مرة أخرى."
+    },
+    "priceHistory": {
+      "title": "سجل الأسعار",
+      "empty": "لا توجد تغييرات في السعر بعد.",
+      "date": "التاريخ",
+      "oldPrice": "السعر القديم",
+      "newPrice": "السعر الجديد"
+    },
+    "settingsPage": {
+      "title": "الإعدادات",
+      "subtitle": "تظهر التغييرات في المتجر فورًا",
+      "whatsappTitle": "واتساب",
+      "whatsappHint": "يرسل الزبائن طلباتهم وأسئلتهم إلى هذا الرقم.",
+      "whatsapp": "رقم واتساب",
+      "whatsappFormat": "رقم مغربي، مثل 0646104559. يُحفظ بصيغة 212646104559.",
+      "announcementTitle": "شريط الإعلان",
+      "announcementHint": "يظهر أعلى كل صفحات المتجر. اترك لغة فارغة لإخفاء الشريط في تلك اللغة.",
+      "announcementEn": "النص بالإنجليزية",
+      "announcementAr": "النص بالعربية",
+      "preview": "معاينة",
+      "deliveryTitle": "التوصيل",
+      "deliveryHint": "يُضاف إلى كل طلب عند الدفع.",
+      "deliveryFee": "رسوم التوصيل (درهم)",
+      "deliveryFeeHint": "0 = التوصيل مجاني دائمًا.",
+      "freeThreshold": "توصيل مجاني ابتداءً من (درهم)",
+      "freeThresholdHint": "مجموع الطلب بعد الخصم. اتركه فارغًا لإلغاء التوصيل المجاني.",
+      "deliveryAlwaysFree": "التوصيل مجاني لكل الطلبات.",
+      "deliverySummary": "كل طلب يدفع {fee} للتوصيل.",
+      "deliverySummaryThreshold": "الطلبات تدفع {fee} للتوصيل، ومجاني ابتداءً من {threshold}.",
+      "save": "حفظ الإعدادات",
+      "saving": "جارٍ الحفظ...",
+      "saved": "تم حفظ الإعدادات وتحديث المتجر.",
+      "saveFailed": "لم تُحفظ الإعدادات. حاول مرة أخرى.",
+      "passwordTitle": "كلمة مرور المدير",
+      "passwordHint": "غيّر كلمة المرور التي تستخدمها للدخول إلى هذه اللوحة.",
+      "currentPassword": "كلمة المرور الحالية",
+      "newPassword": "كلمة المرور الجديدة",
+      "changePassword": "تغيير كلمة المرور",
+      "passwordChanged": "تم تغيير كلمة المرور"
+    }
   },
   "auth": {
     "email": "البريد الإلكتروني",
@@ -626,7 +728,8 @@
       "samePassword": "اختر كلمة مرور مختلفة عن الحالية.",
       "rateLimited": "محاولات كثيرة. انتظر دقيقة وحاول مجدداً.",
       "network": "مشكلة في الاتصال. تحقق من الإنترنت وحاول مجدداً.",
-      "generic": "حدث خطأ ما. حاول مجدداً."
+      "generic": "حدث خطأ ما. حاول مجدداً.",
+      "wrongCurrentPassword": "كلمة المرور الحالية غير صحيحة."
     }
   },
   "account": {

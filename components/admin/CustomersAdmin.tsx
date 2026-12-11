@@ -1,5 +1,6 @@
 "use client";
 
+import { ADMIN_BASE } from "@/lib/admin/routes";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -228,7 +229,7 @@ function CustomerDetail({ customer: selected, onClose }: { customer: CustomerSum
                 {orders.map((o) => (
                   <li key={o.id}>
                     <Link
-                      href={`/admin/orders?id=${o.id}`}
+                      href={`${ADMIN_BASE}/orders?id=${o.id}`}
                       className="flex min-h-14 items-center justify-between gap-3 py-2 transition-colors hover:bg-surface"
                     >
                       <span className="flex flex-col gap-0.5">

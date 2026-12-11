@@ -9,8 +9,9 @@ export const STORE_CONFIG = {
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
 
   /**
-   * WhatsApp number in international format, digits only (no "+", no spaces).
-   * This is the ONLY place the number is defined; every wa.me link imports it.
+   * Fallback WhatsApp number (international format, digits only), used only
+   * until the store settings load. The live number is edited by the owner in
+   * /zaza-control/settings and stored in the store_settings table.
    */
   whatsappNumber: "212646104559",
 

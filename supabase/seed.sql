@@ -152,3 +152,16 @@ begin
     end loop;
   end loop;
 end $$;
+
+-- -----------------------------------------------------------------------------
+-- Store settings (editable later in /zaza-control/settings)
+-- -----------------------------------------------------------------------------
+update public.store_settings set
+  whatsapp_number = '212646104559',
+  announcement = jsonb_build_object(
+    'en', 'Free delivery across Morocco on orders over 500 MAD',
+    'ar', 'توصيل مجاني في جميع أنحاء المغرب للطلبات فوق 500 درهم'
+  ),
+  delivery_fee = 30,
+  free_delivery_threshold = 500
+where id = 1;

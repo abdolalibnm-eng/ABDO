@@ -25,7 +25,8 @@
     "search": "Search",
     "language": "Language",
     "switchTo": "العربية",
-    "switchToLabel": "Switch language to Arabic"
+    "switchToLabel": "Switch language to Arabic",
+    "announcement": "Announcement"
   },
   "nav": {
     "shop": "Shop",
@@ -183,7 +184,8 @@
     "codeMinOrder": "Add {amount} more to use this code (minimum {min}).",
     "codeEmpty": "Enter a code first.",
     "taxesNote": "Pay cash when your order arrives.",
-    "updateCart": "Update cart"
+    "updateCart": "Update cart",
+    "freeDeliveryHint": "Add {amount} more for free delivery."
   },
   "checkout": {
     "title": "Checkout",
@@ -266,7 +268,11 @@
     "passwordShort": "Password must be at least 8 characters.",
     "passwordMismatch": "Passwords do not match.",
     "streetRequired": "Enter the street address.",
-    "labelLong": "Keep the label under 40 characters."
+    "labelLong": "Keep the label under 40 characters.",
+    "whatsappInvalid": "Enter a Moroccan number, e.g. 0646104559 or +212 646 104 559.",
+    "wholeNumber": "Enter a whole number in MAD.",
+    "announcementLong": "Keep it under 160 characters.",
+    "passwordRequired": "Enter your current password."
   },
   "order": {
     "title": "Order confirmed",
@@ -307,7 +313,9 @@
     "address": "Address",
     "notes": "Notes",
     "payment": "Payment: Cash on delivery",
-    "adminGreeting": "Hello {name}, this is ZAZA SHOP about your order {id}."
+    "adminGreeting": "Hello {name}, this is ZAZA SHOP about your order {id}.",
+    "delivery": "Delivery",
+    "deliveryFree": "Free"
   },
   "status": {
     "pending": "Pending",
@@ -378,7 +386,7 @@
       "add": "Add product",
       "edit": "Edit product",
       "new": "New product",
-      "empty": "No products match your search.",
+      "empty": "No products yet.",
       "emptyCta": "Add product",
       "product": "Product",
       "category": "Category",
@@ -393,15 +401,48 @@
       "restock": "Restock",
       "restockAmount": "Units per size",
       "restockConfirm": "Add units",
-      "deleteTitle": "Delete product?",
-      "deleteBody": "\"{name}\" will be permanently removed. Past orders keep their snapshot.",
-      "deleted": "Product deleted",
+      "deleteTitle": "Delete permanently?",
+      "deleteBody": "\"{name}\" will be permanently removed. Past orders keep their snapshot. To keep it but take it off the store, hide it instead.",
       "saved": "Product saved",
-      "soldOutDone": "{name} marked as sold out",
-      "restocked": "{name} restocked",
       "editLabel": "Edit {name}",
       "deleteLabel": "Delete {name}",
-      "viewInStore": "View in store"
+      "viewInStore": "View in store",
+      "noMatch": "No products match these filters.",
+      "actionFailed": "That didn't work. Check your connection and try again.",
+      "allCategories": "All categories",
+      "filterCategory": "Filter by category",
+      "filterStatus": "Filter by status",
+      "statusFilter": {
+        "all": "All statuses",
+        "active": "Visible",
+        "hidden": "Hidden",
+        "soldOut": "Sold out"
+      },
+      "visible": "Visible",
+      "toggleVisible": "Show or hide {name} in the store",
+      "selectAll": "Select all shown products",
+      "select": "Select {name}",
+      "selectedCount": "{count} selected",
+      "clearSelection": "Clear selection",
+      "bulkActions": "Actions for selected products",
+      "nProducts": "{count} products",
+      "hide": "Hide",
+      "show": "Show",
+      "duplicate": "Duplicate",
+      "duplicateLabel": "Duplicate {name}",
+      "duplicated": "Copy of {name} created. It stays hidden until you make it visible.",
+      "historyLabel": "Price history of {name}",
+      "editPrice": "Change price of {name}",
+      "editStock": "Change {size} stock of {name}",
+      "priceSaved": "{name} now costs {price}",
+      "stockSaved": "{name}: size {size} set to {count}",
+      "deletedCount": "{count} deleted",
+      "bulkDone": {
+        "sold_out": "{count} marked as sold out",
+        "restock": "{count} restocked",
+        "hide": "{count} hidden from the store",
+        "show": "{count} visible in the store"
+      }
     },
     "form": {
       "basics": "Basics",
@@ -430,7 +471,7 @@
       "featured": "Featured",
       "featuredHint": "Shown in the Featured Drop row",
       "images": "Images",
-      "imagesHint": "At least 2. The first image is the cover, the second shows on hover.",
+      "imagesHint": "At least 2. Drag to reorder: the first image is the cover, the second shows on hover.",
       "imageUrl": "Image URL",
       "imageUrlPlaceholder": "https://images.unsplash.com/...",
       "addUrl": "Add URL",
@@ -521,13 +562,6 @@
       "disableShort": "Disable"
     },
     "customers": "Customers",
-    "login": {
-      "title": "Admin access",
-      "body": "Log in with an admin account.",
-      "notAdmin": "This account does not have admin access.",
-      "switchAccount": "Log out and switch account",
-      "notConfigured": "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local."
-    },
     "customersPage": {
       "title": "Customers",
       "count": "{count} customers",
@@ -550,7 +584,75 @@
       "noPhone": "Not provided",
       "never": "Never"
     },
-    "saveFailedForbidden": "Not allowed. Log in again with an admin account."
+    "saveFailedForbidden": "Not allowed. Log in again with an admin account.",
+    "settings": "Settings",
+    "bulkPrice": {
+      "open": "Change prices",
+      "title": "Change prices",
+      "scope": "Which products",
+      "scopeSelected": "Selected ({count})",
+      "scopeCategory": "A category",
+      "scopeAll": "All products ({count})",
+      "direction": "Change",
+      "increase": "Increase",
+      "decrease": "Decrease",
+      "by": "By",
+      "amountPercent": "Percent",
+      "amountFixed": "Amount (MAD)",
+      "roundToNine": "Round prices to end in 9 (e.g. 349, 399)",
+      "alsoCompareAt": "Also change old (crossed-out) prices",
+      "preview": "Preview: {count} prices will change",
+      "previewTable": "Price preview",
+      "product": "Product",
+      "oldPrice": "Now",
+      "newPrice": "After",
+      "invalid": "Below 1 MAD",
+      "invalidRows": "{count} prices would drop below 1 MAD. Use a smaller amount.",
+      "compareAtRemoved": "old price removed",
+      "noProducts": "No products in this selection.",
+      "apply": "Apply to {count} products",
+      "done": "{count} prices updated",
+      "failed": "Prices were not changed. Try again."
+    },
+    "priceHistory": {
+      "title": "Price history",
+      "empty": "No price changes yet.",
+      "date": "Date",
+      "oldPrice": "Old price",
+      "newPrice": "New price"
+    },
+    "settingsPage": {
+      "title": "Settings",
+      "subtitle": "Changes go live on the store right away",
+      "whatsappTitle": "WhatsApp",
+      "whatsappHint": "Customers send their orders and questions to this number.",
+      "whatsapp": "WhatsApp number",
+      "whatsappFormat": "Moroccan number, e.g. 0646104559. Saved as 212646104559.",
+      "announcementTitle": "Announcement bar",
+      "announcementHint": "Shown at the top of every store page. Leave a language empty to hide the bar in that language.",
+      "announcementEn": "Text in English",
+      "announcementAr": "Text in Arabic",
+      "preview": "Preview",
+      "deliveryTitle": "Delivery",
+      "deliveryHint": "Added to every order at checkout.",
+      "deliveryFee": "Delivery fee (MAD)",
+      "deliveryFeeHint": "0 = delivery is always free.",
+      "freeThreshold": "Free delivery from (MAD)",
+      "freeThresholdHint": "Order total after discount. Leave empty for no free delivery.",
+      "deliveryAlwaysFree": "Delivery is free on every order.",
+      "deliverySummary": "Every order pays {fee} for delivery.",
+      "deliverySummaryThreshold": "Orders pay {fee} for delivery, free from {threshold}.",
+      "save": "Save settings",
+      "saving": "Saving...",
+      "saved": "Settings saved. The store is updated.",
+      "saveFailed": "Settings were not saved. Try again.",
+      "passwordTitle": "Admin password",
+      "passwordHint": "Change the password you use to log in to this panel.",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "changePassword": "Change password",
+      "passwordChanged": "Password changed"
+    }
   },
   "auth": {
     "email": "Email",
@@ -626,7 +728,8 @@
       "samePassword": "Choose a password different from the current one.",
       "rateLimited": "Too many attempts. Wait a minute and try again.",
       "network": "Connection problem. Check your internet and try again.",
-      "generic": "Something went wrong. Please try again."
+      "generic": "Something went wrong. Please try again.",
+      "wrongCurrentPassword": "Your current password is incorrect."
     }
   },
   "account": {

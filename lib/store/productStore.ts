@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { repositories } from "@/lib/repositories";
-import type { Product, StockBySize } from "@/types";
+import type { BulkPriceChange, BulkProductAction, Product, StockBySize } from "@/types";
 
 export type LoadStatus = "idle" | "loading" | "ready" | "error";
 
@@ -12,8 +12,12 @@ interface ProductState {
   /** Loads once; subsequent calls are no-ops unless `force` is set. */
   load: (force?: boolean) => Promise<void>;
   save: (product: Product) => Promise<Product>;
-  remove: (id: string) => Promise<void>;
+  removeMany: (ids: string[]) => Promise<void>;
   setStock: (id: string, stock: StockBySize) => Promise<void>;
+  setPrice: (id: string, price: number, compareAtPrice: number | null) => Promise<void>;
+  /** Bulk writes reload the catalog afterwards so every row reflects the database. */
+  bulkSetPrices: (changes: BulkPriceChange[]) => Promise<number>;
+  bulkAction: (ids: string[], action: BulkProductAction, quantity?: number) => Promise<number>;
 }
 
 /**
@@ -48,14 +52,32 @@ export const useProductStore = create<ProductState>()((set, get) => ({
     return saved;
   },
 
-  remove: async (id) => {
-    await repositories.products.remove(id);
-    set((state) => ({ products: state.products.filter((p) => p.id !== id) }));
+  removeMany: async (ids) => {
+    await repositories.products.removeMany(ids);
+    const gone = new Set(ids);
+    set((state) => ({ products: state.products.filter((p) => !gone.has(p.id)) }));
   },
 
   setStock: async (id, stock) => {
     const updated = await repositories.products.setStock(id, stock);
     set((state) => ({ products: state.products.map((p) => (p.id === id ? updated : p)) }));
+  },
+
+  setPrice: async (id, price, compareAtPrice) => {
+    const updated = await repositories.products.setPrice(id, price, compareAtPrice);
+    set((state) => ({ products: state.products.map((p) => (p.id === id ? updated : p)) }));
+  },
+
+  bulkSetPrices: async (changes) => {
+    const count = await repositories.products.bulkSetPrices(changes);
+    await get().load(true);
+    return count;
+  },
+
+  bulkAction: async (ids, action, quantity) => {
+    const count = await repositories.products.bulkAction(ids, action, quantity);
+    await get().load(true);
+    return count;
   },
 }));
 

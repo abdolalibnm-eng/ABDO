@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import Image from "next/image";
-import { ChevronLeft, ChevronRight, ImagePlus, Link2, Trash2, Upload } from "lucide-react";
+import { ChevronLeft, ChevronRight, GripVertical, ImagePlus, Link2, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useTranslation } from "@/lib/i18n/useTranslation";
@@ -18,7 +18,11 @@ interface ImageInputProps {
   error?: string;
 }
 
-/** Add product images by URL or upload (compressed to WebP), reorder and remove. */
+/**
+ * Add product images by URL or upload (compressed to WebP), drag to reorder
+ * (arrow buttons do the same on touch screens and keyboards), and remove.
+ * The first image is the cover.
+ */
 export function ImageInput({ images, onChange, error }: ImageInputProps) {
   const { t } = useTranslation();
   const urlId = useId();
@@ -27,6 +31,8 @@ export function ImageInput({ images, onChange, error }: ImageInputProps) {
   const [urlError, setUrlError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [dragOver, setDragOver] = useState<number | null>(null);
 
   const addUrl = () => {
     const parsed = imageUrlSchema.safeParse(url);
@@ -74,15 +80,53 @@ export function ImageInput({ images, onChange, error }: ImageInputProps) {
       {images.length > 0 && (
         <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
           {images.map((src, i) => (
-            <li key={`${src.slice(-48)}-${i}`} className="flex flex-col gap-1.5">
-              <div className={cn("relative aspect-product overflow-hidden border bg-elevated", i === 0 ? "border-fg" : "border-line")}>
+            <li
+              key={`${src.slice(-48)}-${i}`}
+              draggable
+              onDragStart={(e) => {
+                setDragFrom(i);
+                e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData("text/plain", String(i));
+              }}
+              onDragOver={(e) => {
+                if (dragFrom === null) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+                if (dragOver !== i) setDragOver(i);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (dragFrom !== null && dragFrom !== i) move(dragFrom, i);
+                setDragFrom(null);
+                setDragOver(null);
+              }}
+              onDragEnd={() => {
+                setDragFrom(null);
+                setDragOver(null);
+              }}
+              data-testid="image-tile"
+              className={cn(
+                "flex cursor-grab flex-col gap-1.5 transition-opacity active:cursor-grabbing",
+                dragFrom === i && "opacity-40",
+              )}
+            >
+              <div
+                className={cn(
+                  "relative aspect-product overflow-hidden border bg-elevated",
+                  dragOver === i && dragFrom !== i ? "border-accent ring-1 ring-accent" : i === 0 ? "border-fg" : "border-line",
+                )}
+              >
+                <span className="absolute end-1.5 top-1.5 z-10 bg-bg/80 p-0.5 text-muted" aria-hidden>
+                  <GripVertical className="h-3.5 w-3.5" strokeWidth={1.5} />
+                </span>
                 <Image
                   src={src}
                   alt={t("admin.form.imageAlt", { index: i + 1 })}
                   fill
                   sizes="160px"
                   unoptimized={!isOptimizableImage(src)}
-                  className="object-cover"
+                  className="pointer-events-none object-cover"
+                  draggable={false}
                 />
                 {i === 0 && (
                   <span className="absolute start-1.5 top-1.5 bg-fg px-1.5 py-0.5 text-[0.625rem] uppercase tracking-label text-bg">

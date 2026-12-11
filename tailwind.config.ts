@@ -32,8 +32,9 @@ const config: Config = {
         label: "0.2em",
         wordmark: "0.42em",
       },
-      height: { header: "4rem" },
-      spacing: { header: "4rem" },
+      // The fixed header = optional announcement bar (--announce-h) + the 4rem nav row.
+      height: { header: "calc(4rem + var(--announce-h, 0px))", "header-row": "4rem" },
+      spacing: { header: "calc(4rem + var(--announce-h, 0px))" },
       transitionTimingFunction: {
         DEFAULT: "cubic-bezier(0.16, 1, 0.3, 1)",
         out: "cubic-bezier(0.16, 1, 0.3, 1)",

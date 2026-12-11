@@ -20,6 +20,7 @@ export function ordersToCsv(orders: Order[]): string {
     "Subtotal (MAD)",
     "Discount (MAD)",
     "Discount code",
+    "Delivery (MAD)",
     "Total (MAD)",
   ];
   const rows = orders.map((o) => [
@@ -35,6 +36,7 @@ export function ordersToCsv(orders: Order[]): string {
     o.subtotal,
     o.discount,
     o.discountCode ?? "",
+    o.deliveryFee,
     o.total,
   ]);
   return "﻿" + [header, ...rows].map((r) => r.map(escapeCell).join(",")).join("\r\n");

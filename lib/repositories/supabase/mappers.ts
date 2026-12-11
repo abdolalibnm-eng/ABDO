@@ -12,7 +12,9 @@ import {
   type OrderStatus,
   type Product,
   type Profile,
+  type PriceChange,
   type Size,
+  type StoreSettings,
 } from "@/types";
 
 type Tables = Database["public"]["Tables"];
@@ -23,6 +25,8 @@ export type OrderItemRow = Tables["order_items"]["Row"];
 export type DiscountRow = Tables["discount_codes"]["Row"];
 export type ProfileRow = Tables["profiles"]["Row"];
 export type AddressRow = Tables["addresses"]["Row"];
+export type SettingsRow = Tables["store_settings"]["Row"];
+export type PriceHistoryRow = Tables["product_price_history"]["Row"];
 
 export const PRODUCT_SELECT = "*, product_images(url, position)" as const;
 export const ORDER_SELECT = "*, order_items(*)" as const;
@@ -75,6 +79,7 @@ export function toOrder(row: OrderRow & { order_items?: OrderItemRow[] | null })
     })),
     subtotal: row.subtotal,
     discount: row.discount,
+    deliveryFee: row.delivery_fee ?? 0,
     total: row.total,
     discountCode: row.discount_code ?? undefined,
     customer: {
@@ -130,5 +135,27 @@ export function toAddress(row: AddressRow): Address {
     deliveryNotes: row.delivery_notes,
     isDefault: row.is_default,
     createdAt: row.created_at,
+  };
+}
+
+export function toSettings(row: SettingsRow): StoreSettings {
+  return {
+    whatsappNumber: row.whatsapp_number,
+    announcement: text(row.announcement),
+    deliveryFee: row.delivery_fee,
+    freeDeliveryThreshold: row.free_delivery_threshold,
+    catalogVersion: row.catalog_version,
+  };
+}
+
+export function toPriceChange(row: PriceHistoryRow): PriceChange {
+  return {
+    id: row.id,
+    productId: row.product_id,
+    oldPrice: row.old_price,
+    newPrice: row.new_price,
+    oldCompareAtPrice: row.old_compare_at_price,
+    newCompareAtPrice: row.new_compare_at_price,
+    changedAt: row.changed_at,
   };
 }
