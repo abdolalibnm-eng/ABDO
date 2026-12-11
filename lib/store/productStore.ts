@@ -18,8 +18,7 @@ interface ProductState {
 
 /**
  * In-memory view of the catalog. Persistence is delegated to the product
- * repository (LocalStorage today, Supabase tomorrow), so swapping backends
- * never touches this store.
+ * repository (Supabase), so swapping backends never touches this store.
  */
 export const useProductStore = create<ProductState>()((set, get) => ({
   products: [],

@@ -1,6 +1,7 @@
 export { Button, buttonClasses } from "./Button";
 export type { ButtonProps, ButtonVariant, ButtonSize } from "./Button";
 export { Input, Textarea, controlClasses } from "./Input";
+export { PasswordInput } from "./PasswordInput";
 export { Select } from "./Select";
 export type { SelectOption } from "./Select";
 export { Field, describedBy } from "./Field";

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, Banknote, MessageCircle, RefreshCw, Truck } from "lucide-react";
+import { ArrowUpRight, Banknote, MessageCircle, RefreshCw, Truck, UserRound } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/useTranslation";
 import { buildContactLink } from "@/lib/utils/whatsapp";
 import { STORE_CONFIG } from "@/lib/config";
@@ -60,6 +60,12 @@ export function Footer() {
                 <span className="link-underline">{t("footer.contact")}</span>
                 <ArrowUpRight className="rtl-flip h-3.5 w-3.5 text-muted" strokeWidth={1.5} aria-hidden />
               </a>
+            </li>
+            <li>
+              <Link href="/account" className="flex min-h-11 items-center gap-3">
+                <UserRound className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.5} aria-hidden />
+                <span className="link-underline">{t("footer.account")}</span>
+              </Link>
             </li>
           </ul>
         </div>

@@ -1,73 +1,125 @@
 import type {
+  Address,
+  AddressInput,
+  CartItem,
+  Customer,
+  CustomerSummary,
   DiscountCode,
+  Locale,
   Order,
   OrderStatus,
   Product,
+  Profile,
   StockBySize,
+  StockIssue,
   StockLine,
-  StockReservation,
-  StoreBackup,
 } from "@/types";
 
 /**
- * Persistence contracts. Every method is async so a network-backed
- * implementation (Supabase, REST, ...) can be dropped in without touching
- * stores, services or components.
+ * Persistence contracts. Stores, services and components depend on these
+ * interfaces only; the active implementation is chosen in ./index.ts.
+ * Authorization is enforced by the database (Row Level Security + RPCs),
+ * never by these classes.
  */
 
 export interface ProductRepository {
+  /** Active products for shoppers; every product for admins (RLS decides). */
   list(): Promise<Product[]>;
   getBySlug(slug: string): Promise<Product | null>;
-  /** Insert or update by id. */
+  /** Admin: insert or update the product and its ordered images atomically. */
   save(product: Product): Promise<Product>;
+  /** Admin: deletes the product and any images it uploaded to Storage. */
   remove(id: string): Promise<void>;
+  /** Admin */
   setStock(id: string, stock: StockBySize): Promise<Product>;
-  /**
-   * Atomically checks and decrements stock for every line.
-   * Either all lines are reserved or none are (returns the issues).
-   * Supabase: implement as a Postgres function called via rpc().
-   */
-  reserveStock(lines: StockLine[]): Promise<StockReservation>;
-  /** Returns stock (e.g. when an order is cancelled). Unknown products are skipped. */
-  releaseStock(lines: StockLine[]): Promise<void>;
+  /** Admin: uploads an already-compressed image (WebP) to the product-images bucket; returns its public URL. */
+  uploadImage(file: Blob): Promise<string>;
 }
 
+export interface PlaceOrderRequest {
+  lines: StockLine[];
+  customer: Customer;
+  discountCode: string | null;
+  locale: Locale;
+}
+
+export type PlaceOrderResponse =
+  | { ok: true; orderId: string; accessToken: string }
+  | { ok: false; issues: StockIssue[] };
+
 export interface OrderRepository {
+  /**
+   * Creates the order through the place_order() Postgres function, which
+   * checks and decrements stock in one transaction (row locks), so two
+   * customers can never buy the same last unit.
+   */
+  place(request: PlaceOrderRequest): Promise<PlaceOrderResponse>;
+  /** Admin: every order. Customer: their own orders (RLS). */
   list(): Promise<Order[]>;
+  /** Orders of one account (admin customers page, or the customer themselves). */
+  listByUser(userId: string): Promise<Order[]>;
+  /** Owner or admin, via RLS. */
   getById(id: string): Promise<Order | null>;
-  create(order: Order): Promise<Order>;
+  /** Guest receipt: needs the secret token returned when the order was placed. */
+  getGuestOrder(id: string, token: string): Promise<Order | null>;
+  /** Admin: validated transition; cancelling returns stock. */
   updateStatus(id: string, status: OrderStatus): Promise<Order>;
+  /** Customer: cancel their own pending order. */
+  cancelOwn(id: string): Promise<Order>;
+  /** Customer: link earlier guest orders placed with their verified email. */
+  claimGuestOrders(): Promise<number>;
 }
 
 export interface DiscountRepository {
+  /** Admin */
   list(): Promise<DiscountCode[]>;
-  getByCode(code: string): Promise<DiscountCode | null>;
-  save(discount: DiscountCode): Promise<DiscountCode>;
+  /** Anyone: the terms of one code, only if you already know it. */
+  lookup(code: string): Promise<DiscountCode | null>;
+  /** Admin */
+  save(discount: DiscountCode, isNew: boolean): Promise<DiscountCode>;
+  /** Admin */
   remove(code: string): Promise<void>;
-  incrementUsage(code: string): Promise<void>;
 }
 
-export interface BackupRepository {
-  exportAll(): Promise<StoreBackup>;
-  importAll(backup: StoreBackup): Promise<void>;
-  resetToSeed(): Promise<void>;
+export interface CustomerRepository {
+  getProfile(userId: string): Promise<Profile | null>;
+  updateProfile(userId: string, patch: Pick<Profile, "fullName" | "phone">): Promise<Profile>;
+
+  listAddresses(userId: string): Promise<Address[]>;
+  saveAddress(userId: string, address: AddressInput): Promise<Address>;
+  deleteAddress(id: string): Promise<void>;
+  setDefaultAddress(id: string): Promise<void>;
+
+  /** Account cart (the guest cart lives in LocalStorage and is merged in on login). */
+  getCart(userId: string): Promise<CartItem[]>;
+  replaceCart(userId: string, items: CartItem[]): Promise<void>;
+
+  getWishlist(userId: string): Promise<string[]>;
+  addToWishlist(userId: string, productId: string): Promise<void>;
+  removeFromWishlist(userId: string, productId: string): Promise<void>;
+
+  /** Admin */
+  listCustomers(): Promise<CustomerSummary[]>;
 }
 
 export interface Repositories {
   products: ProductRepository;
   orders: OrderRepository;
   discounts: DiscountRepository;
-  backup: BackupRepository;
-  /**
-   * Notifies when data changed outside this tab (other tab, realtime feed).
-   * Returns an unsubscribe function.
-   */
-  subscribe(listener: () => void): () => void;
+  customers: CustomerRepository;
 }
+
+export type RepositoryErrorCode =
+  | "not-found"
+  | "conflict"
+  | "forbidden"
+  | "invalid"
+  | "network"
+  | "unknown";
 
 export class RepositoryError extends Error {
   constructor(
-    public readonly code: "quota" | "not-found" | "conflict" | "unknown",
+    public readonly code: RepositoryErrorCode,
     message?: string,
   ) {
     super(message ?? code);

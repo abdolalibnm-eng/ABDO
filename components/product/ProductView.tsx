@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils/cn";
 import { SIZES, type Size } from "@/types";
 import { Price } from "./Price";
 import { ProductGallery } from "./ProductGallery";
-import { ProductJsonLd } from "./ProductJsonLd";
+import { WishlistButton } from "./WishlistButton";
 import { RelatedProducts } from "./RelatedProducts";
 import { SizeGuide } from "./SizeGuide";
 
@@ -113,7 +113,6 @@ export function ProductView({ slug }: { slug: string }) {
 
   return (
     <>
-      <ProductJsonLd product={product} locale={locale} />
       <div className="mx-auto max-w-site px-0 pb-28 pt-header sm:px-6 md:pb-24 md:pt-[calc(theme(spacing.header)+2rem)] lg:px-10">
         <div className="grid gap-8 md:grid-cols-12 md:gap-10 xl:gap-16">
           <div className="md:col-span-7">
@@ -211,11 +210,12 @@ export function ProductView({ slug }: { slug: string }) {
                     {justAdded && <Check className="h-4 w-4" strokeWidth={1.5} aria-hidden />}
                     {ctaLabel}
                   </Button>
+                  <WishlistButton productId={product.id} name={name} variant="inline" className="h-14 w-14 shrink-0" />
                 </div>
               </div>
 
               {/* Mobile quantity (CTA lives in the sticky bar) */}
-              <div className="md:hidden">
+              <div className="flex items-center justify-between md:hidden">
                 <QuantityStepper
                   value={Math.min(quantity, maxQty)}
                   max={maxQty}
@@ -225,6 +225,7 @@ export function ProductView({ slug }: { slug: string }) {
                   decreaseLabel={t("product.decrease")}
                   increaseLabel={t("product.increase")}
                 />
+                <WishlistButton productId={product.id} name={name} variant="inline" />
               </div>
 
               <p className="flex items-start gap-3 border-y border-line py-4 text-xs leading-relaxed text-muted">

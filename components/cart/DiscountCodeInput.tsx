@@ -21,9 +21,10 @@ export function DiscountCodeInput({ subtotal, evaluation }: DiscountCodeInputPro
   const applied = useCartStore((s) => s.discountCode);
   const apply = useCartStore((s) => s.applyDiscountCode);
   const removeCode = useCartStore((s) => s.removeDiscountCode);
-  const discounts = useDiscountStore((s) => s.discounts);
+  const lookup = useDiscountStore((s) => s.lookup);
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
 
   const reasonMessage = (result: Extract<DiscountEvaluation, { ok: false }>) => {
     if (result.reason === "inactive") return t("cart.codeInactive");
@@ -36,14 +37,24 @@ export function DiscountCodeInput({ subtotal, evaluation }: DiscountCodeInputPro
     return t("cart.codeNotFound");
   };
 
-  const onSubmit = (event: FormEvent) => {
+  const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (checking) return;
     const code = normalizeCode(value);
     if (!code) {
       setError(t("cart.codeEmpty"));
       return;
     }
-    const found = discounts.find((d) => d.code === code);
+    setChecking(true);
+    let found;
+    try {
+      found = await lookup(code, true);
+    } catch {
+      setChecking(false);
+      setError(t("auth.errors.network"));
+      return;
+    }
+    setChecking(false);
     const result = evaluateDiscount(found, subtotal);
     // minOrder failures are still saved so the code activates once the cart grows.
     if (!result.ok && result.reason !== "minOrder") {
@@ -82,7 +93,7 @@ export function DiscountCodeInput({ subtotal, evaluation }: DiscountCodeInputPro
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-2">
+    <form onSubmit={(e) => void onSubmit(e)} noValidate className="flex flex-col gap-2">
       <label htmlFor={id} className="text-2xs uppercase tracking-label text-muted">
         {t("cart.discountCode")}
       </label>
@@ -101,7 +112,7 @@ export function DiscountCodeInput({ subtotal, evaluation }: DiscountCodeInputPro
           aria-describedby={error ? `${id}-error` : undefined}
           className="h-11 uppercase placeholder:normal-case"
         />
-        <Button type="submit" variant="secondary" className="shrink-0">
+        <Button type="submit" variant="secondary" className="shrink-0" disabled={checking} aria-busy={checking}>
           {t("cart.apply")}
         </Button>
       </div>

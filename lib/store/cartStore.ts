@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { CartItem, Size } from "@/types";
+import { useAuthStore } from "./authStore";
 
 interface CartState {
   items: CartItem[];
@@ -19,6 +20,22 @@ interface CartState {
   applyDiscountCode: (code: string) => void;
   removeDiscountCode: () => void;
   clear: () => void;
+}
+
+/** Merges two carts line by line, keeping the larger quantity of duplicates. */
+export function mergeCartItems(a: CartItem[], b: CartItem[]): CartItem[] {
+  const map = new Map<string, CartItem>();
+  for (const item of [...a, ...b]) {
+    const key = `${item.productId}::${item.size}`;
+    const existing = map.get(key);
+    map.set(
+      key,
+      existing
+        ? { ...existing, quantity: Math.max(existing.quantity, item.quantity), addedAt: existing.addedAt < item.addedAt ? existing.addedAt : item.addedAt }
+        : item,
+    );
+  }
+  return [...map.values()];
 }
 
 const same = (item: CartItem, productId: string, size: Size) =>
@@ -64,7 +81,12 @@ export const useCartStore = create<CartState>()(
       name: "zaza:cart",
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ items: s.items, discountCode: s.discountCode }),
+      // LocalStorage only holds the GUEST cart. A signed-in customer's cart lives in
+      // the cart_items table (synced by AuthSync) and is not written to the browser.
+      partialize: (s) => ({
+        items: useAuthStore.getState().user ? [] : s.items,
+        discountCode: s.discountCode,
+      }),
       skipHydration: true,
     },
   ),

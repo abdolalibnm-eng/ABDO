@@ -54,14 +54,18 @@ export function DiscountsAdmin() {
     if (!parsed.success || Object.keys(nextErrors).length > 0) return;
 
     try {
-      await save({ ...parsed.data, isActive: true, usageCount: 0, createdAt: new Date().toISOString() });
+      await save({ ...parsed.data, isActive: true, usageCount: 0, createdAt: new Date().toISOString() }, true);
       toast(t("admin.discountsPage.created", { code: parsed.data.code }), { variant: "success" });
       setCode("");
       setValue("");
       setMinOrder("");
     } catch (e) {
+      if (e instanceof RepositoryError && e.code === "conflict") {
+        setErrors({ code: "validation.codeTaken" });
+        return;
+      }
       toast(
-        e instanceof RepositoryError && e.code === "quota" ? t("admin.saveFailedQuota") : t("checkout.genericError"),
+        e instanceof RepositoryError && e.code === "forbidden" ? t("admin.saveFailedForbidden") : t("checkout.genericError"),
         { variant: "error" },
       );
     }

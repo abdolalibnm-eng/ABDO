@@ -61,7 +61,7 @@ export function ProductsAdmin() {
 
   const handleError = (error: unknown) => {
     toast(
-      error instanceof RepositoryError && error.code === "quota" ? t("admin.saveFailedQuota") : t("checkout.genericError"),
+      error instanceof RepositoryError && error.code === "forbidden" ? t("admin.saveFailedForbidden") : t("checkout.genericError"),
       { variant: "error" },
     );
   };

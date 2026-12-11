@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Ban, Check, MessageCircle, Phone, Truck } from "lucide-react";
+import { Ban, Check, MessageCircle, Phone, Send, Truck } from "lucide-react";
 import { OrderStatusBadge } from "@/components/order/OrderStatusBadge";
 import { ProductImage } from "@/components/product/ProductImage";
 import { Button, buttonClasses } from "@/components/ui/Button";
@@ -71,6 +72,12 @@ export function OrderDetail({ order: selected, onClose }: OrderDetailProps) {
                       {t("admin.ordersPage.markConfirmed")}
                     </Button>
                   )}
+                  {transitions.includes("shipped") && (
+                    <Button className="flex-1" disabled={busy} onClick={() => void change("shipped")}>
+                      <Send className="rtl-flip h-4 w-4" strokeWidth={1.5} aria-hidden />
+                      {t("admin.ordersPage.markShipped")}
+                    </Button>
+                  )}
                   {transitions.includes("delivered") && (
                     <Button className="flex-1" disabled={busy} onClick={() => void change("delivered")}>
                       <Truck className="h-4 w-4" strokeWidth={1.5} aria-hidden />
@@ -103,8 +110,22 @@ export function OrderDetail({ order: selected, onClose }: OrderDetailProps) {
                 <span dir="ltr" className="tabular-nums rtl:text-right">
                   {formatPhone(order.customer.phone)}
                 </span>
+                {order.customer.email && (
+                  <span dir="ltr" className="break-all rtl:text-right">
+                    {order.customer.email}
+                  </span>
+                )}
                 <span>{order.customer.address}</span>
                 <span>{order.customer.city}</span>
+                <span className="pt-1 text-xs text-muted">
+                  {order.userId ? (
+                    <Link href={`/admin/customers?id=${order.userId}`} className="link-underline">
+                      {t("admin.ordersPage.account")}
+                    </Link>
+                  ) : (
+                    t("admin.ordersPage.guest")
+                  )}
+                </span>
               </address>
               <div className="flex flex-wrap gap-2 pt-1">
                 <a

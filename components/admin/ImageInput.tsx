@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, ImagePlus, Link2, Trash2, Upload } from "luc
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useTranslation } from "@/lib/i18n/useTranslation";
+import { repositories, RepositoryError } from "@/lib/repositories";
 import { compressImageToWebP, isOptimizableImage } from "@/lib/utils/image";
 import { imageUrlSchema } from "@/lib/utils/validation";
 import type { TranslationKey } from "@/lib/i18n/dictionaries";
@@ -43,11 +44,16 @@ export function ImageInput({ images, onChange, error }: ImageInputProps) {
     setUploading(true);
     setUploadError(null);
     try {
-      const encoded: string[] = [];
-      for (const file of Array.from(files)) encoded.push(await compressImageToWebP(file));
-      onChange([...images, ...encoded]);
-    } catch {
-      setUploadError(t("admin.form.uploadFailed"));
+      const uploaded: string[] = [];
+      for (const file of Array.from(files)) {
+        const blob = await compressImageToWebP(file);
+        uploaded.push(await repositories.products.uploadImage(blob));
+      }
+      onChange([...images, ...uploaded]);
+    } catch (error) {
+      setUploadError(
+        error instanceof RepositoryError ? t("admin.form.uploadFailedServer") : t("admin.form.uploadFailed"),
+      );
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";

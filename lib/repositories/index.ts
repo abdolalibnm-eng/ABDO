@@ -1,14 +1,9 @@
 /**
- * THE ONE FILE TO CHANGE when moving off LocalStorage.
- *
- * To switch to Supabase:
- *   1. Create lib/repositories/supabase.ts exporting `supabaseRepositories: Repositories`
- *      (same interfaces as ./types.ts).
- *   2. Replace the import below with:
- *        import { supabaseRepositories as active } from "./supabase";
- * Stores, services and components only ever import `repositories` from here.
+ * The active persistence backend. Stores, services and components only ever
+ * import `repositories` from here, so a different backend means changing this
+ * one import (it must implement the interfaces in ./types.ts).
  */
-import { localStorageRepositories as active } from "./localStorage";
+import { supabaseRepositories as active } from "./supabase";
 import type { Repositories } from "./types";
 
 export const repositories: Repositories = active;

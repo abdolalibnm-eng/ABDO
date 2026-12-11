@@ -64,7 +64,7 @@ export function OrdersAdmin() {
   }, [orders, query, statusFilter]);
 
   const counts = useMemo(() => {
-    const c: Record<OrderStatus, number> = { pending: 0, confirmed: 0, delivered: 0, cancelled: 0 };
+    const c: Record<OrderStatus, number> = { pending: 0, confirmed: 0, shipped: 0, delivered: 0, cancelled: 0 };
     for (const o of orders) c[o.status] += 1;
     return c;
   }, [orders]);

@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { Menu, Search, ShoppingBag } from "lucide-react";
+import { Menu, Search, ShoppingBag, UserRound } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/useTranslation";
 import { selectCartCount, useCartStore } from "@/lib/store/cartStore";
 import { useHydrated } from "@/lib/store/hydrationStore";
+import { useAuthStore } from "@/lib/store/authStore";
 import { useUiStore } from "@/lib/store/uiStore";
 import { cn } from "@/lib/utils/cn";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -116,6 +117,7 @@ export function Header() {
             >
               <Search className="h-5 w-5" strokeWidth={1.5} aria-hidden />
             </button>
+            <AccountLink />
             <button
               type="button"
               onClick={() => setCartOpen(true)}
@@ -138,5 +140,21 @@ export function Header() {
       </header>
       <MobileMenu />
     </>
+  );
+}
+
+/** Account icon: /account when signed in, /login otherwise (browsing never requires it). */
+function AccountLink() {
+  const { t } = useTranslation();
+  const signedIn = useAuthStore((s) => s.status === "signedIn");
+  return (
+    <Link
+      href={signedIn ? "/account" : "/login"}
+      aria-label={signedIn ? t("nav.account") : t("nav.login")}
+      className="relative hidden h-11 w-11 items-center justify-center transition-opacity hover:opacity-70 sm:flex"
+    >
+      <UserRound className="h-5 w-5" strokeWidth={1.5} aria-hidden />
+      {signedIn && <span aria-hidden className="absolute bottom-2.5 end-2.5 h-1.5 w-1.5 rounded-full bg-fg" />}
+    </Link>
   );
 }

@@ -10,8 +10,25 @@ export interface TabItem {
 }
 
 /** Accessible tabs (WAI-ARIA pattern) with arrow-key navigation that respects RTL. */
-export function Tabs({ items, className }: { items: TabItem[]; className?: string }) {
-  const [active, setActive] = useState(items[0]?.id ?? "");
+interface TabsProps {
+  items: TabItem[];
+  className?: string;
+  /** Controlled mode: the active tab id, with onChange. */
+  value?: string;
+  onChange?: (id: string) => void;
+  /** Accessible name of the tab list. */
+  label?: string;
+  listClassName?: string;
+  panelClassName?: string;
+}
+
+export function Tabs({ items, className, value, onChange, label, listClassName, panelClassName }: TabsProps) {
+  const [internal, setInternal] = useState(items[0]?.id ?? "");
+  const active = value ?? internal;
+  const setActive = (id: string) => {
+    if (value === undefined) setInternal(id);
+    onChange?.(id);
+  };
   const baseId = useId();
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -33,7 +50,12 @@ export function Tabs({ items, className }: { items: TabItem[]; className?: strin
 
   return (
     <div className={className}>
-      <div role="tablist" onKeyDown={onKeyDown} className="flex gap-6 border-b border-line">
+      <div
+        role="tablist"
+        aria-label={label}
+        onKeyDown={onKeyDown}
+        className={cn("flex gap-6 border-b border-line", listClassName)}
+      >
         {items.map((item, i) => {
           const selected = item.id === active;
           return (
@@ -50,7 +72,7 @@ export function Tabs({ items, className }: { items: TabItem[]; className?: strin
               tabIndex={selected ? 0 : -1}
               onClick={() => setActive(item.id)}
               className={cn(
-                "-mb-px h-11 border-b text-2xs uppercase tracking-label transition-colors duration-200",
+                "-mb-px h-11 shrink-0 whitespace-nowrap border-b text-2xs uppercase tracking-label transition-colors duration-200",
                 selected ? "border-fg text-fg" : "border-transparent text-muted hover:text-fg",
               )}
             >
@@ -67,7 +89,7 @@ export function Tabs({ items, className }: { items: TabItem[]; className?: strin
           aria-labelledby={`${baseId}-tab-${item.id}`}
           hidden={item.id !== active}
           tabIndex={0}
-          className="pt-5 text-sm leading-relaxed text-muted"
+          className={panelClassName ?? "pt-5 text-sm leading-relaxed text-muted"}
         >
           {item.content}
         </div>

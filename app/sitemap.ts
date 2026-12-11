@@ -1,14 +1,19 @@
 import type { MetadataRoute } from "next";
-import { SEED_PRODUCTS } from "@/data/seed";
 import { STORE_CONFIG } from "@/lib/config";
+import { listPublicProducts } from "@/lib/server/catalog";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+// Rebuilt at most once an hour so new products appear without a redeploy.
+export const revalidate = 3600;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = STORE_CONFIG.siteUrl;
+  const products = await listPublicProducts();
   return [
     { url: `${base}/`, changeFrequency: "weekly", priority: 1 },
     { url: `${base}/shop`, changeFrequency: "daily", priority: 0.9 },
-    ...SEED_PRODUCTS.filter((p) => p.isActive).map((p) => ({
+    ...products.map((p) => ({
       url: `${base}/product/${p.slug}`,
+      lastModified: p.createdAt,
       changeFrequency: "weekly" as const,
       priority: 0.8,
     })),

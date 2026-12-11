@@ -2,40 +2,57 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
-import { AlertTriangle, Banknote, Lock, ShoppingBag } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { AlertTriangle, ArrowRight, Banknote, Lock, ShoppingBag, UserRound } from "lucide-react";
+import { AddressFields, cityFromForm } from "@/components/account/AddressFields";
+import { AddressSummary } from "@/components/account/AddressesTab";
+import { PasswordStrength } from "@/components/auth/PasswordStrength";
+import { Badge } from "@/components/ui/Badge";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field, describedBy } from "@/components/ui/Field";
-import { Input, Textarea } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
+import { Input } from "@/components/ui/Input";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Skeleton, SkeletonText } from "@/components/ui/Skeleton";
-import { MOROCCAN_CITIES, OTHER_CITY } from "@/data/cities";
 import { useCart } from "@/lib/hooks/useCart";
+import { useZodForm } from "@/lib/hooks/useZodForm";
+import type { TranslationKey } from "@/lib/i18n/dictionaries";
 import { useTranslation } from "@/lib/i18n/useTranslation";
+import { signUp } from "@/lib/services/auth";
 import { placeOrder } from "@/lib/services/checkout";
+import { useAddressStore } from "@/lib/store/addressStore";
+import { useAuthStore } from "@/lib/store/authStore";
 import { useCartStore } from "@/lib/store/cartStore";
 import { useHydrated } from "@/lib/store/hydrationStore";
-import { useOrderStore } from "@/lib/store/orderStore";
 import { useProductStore } from "@/lib/store/productStore";
-import { useDiscountStore } from "@/lib/store/discountStore";
+import { toast } from "@/lib/store/toastStore";
+import { cn } from "@/lib/utils/cn";
+import { formatPhone } from "@/lib/utils/format";
 import {
+  checkoutContactSchema,
   checkoutSchema,
-  toFieldErrors,
+  formatAddressLine,
   type CheckoutField,
-  type CheckoutFormValues,
-  type FieldErrors,
 } from "@/lib/utils/validation";
 import type { StockIssue } from "@/types";
 import { OrderSummary } from "./OrderSummary";
 
-const EMPTY: Required<CheckoutFormValues> = {
+const NEW_ADDRESS = "new";
+
+const EMPTY = {
   fullName: "",
   phone: "",
+  email: "",
+  createAccount: false,
+  password: "",
+  label: "",
   city: "",
   otherCity: "",
-  address: "",
-  notes: "",
+  neighborhood: "",
+  street: "",
+  building: "",
+  landmark: "",
+  deliveryNotes: "",
 };
 
 export function CheckoutView() {
@@ -49,31 +66,51 @@ export function CheckoutView() {
   const replaceItems = useCartStore((s) => s.replaceItems);
   const clearCart = useCartStore((s) => s.clear);
 
-  const [values, setValues] = useState(EMPTY);
-  const [errors, setErrors] = useState<FieldErrors<CheckoutField>>({});
-  const [touched, setTouched] = useState<Partial<Record<CheckoutField, boolean>>>({});
+  const authStatus = useAuthStore((s) => s.status);
+  const user = useAuthStore((s) => s.user);
+  const profile = useAuthStore((s) => s.profile);
+  const addresses = useAddressStore((s) => s.addresses);
+  const addressStatus = useAddressStore((s) => s.status);
+  const loadAddresses = useAddressStore((s) => s.load);
+  const saveAddress = useAddressStore((s) => s.save);
+
+  const form = useZodForm(checkoutSchema, EMPTY);
+  const [guestChosen, setGuestChosen] = useState(false);
+  const [addressChoice, setAddressChoice] = useState<string>(NEW_ADDRESS);
+  const [saveNewAddress, setSaveNewAddress] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [placed, setPlaced] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [stockMessages, setStockMessages] = useState<string[]>([]);
-  const formRef = useRef<HTMLFormElement>(null);
+  const prefilled = useRef(false);
 
-  const validateField = (field: CheckoutField, next = values) => {
-    const result = checkoutSchema.safeParse(next);
-    const fieldErrors = result.success ? {} : toFieldErrors<CheckoutField>(result.error);
-    setErrors((prev) => ({ ...prev, [field]: fieldErrors[field] }));
-  };
+  const signedIn = authStatus === "signedIn" && user !== null;
 
-  const setField = (field: CheckoutField, value: string) => {
-    const next = { ...values, [field]: value };
-    setValues(next);
-    if (touched[field] || errors[field]) validateField(field, next);
-  };
+  // Signed in: load saved addresses and pre-select the default one.
+  useEffect(() => {
+    if (signedIn) void loadAddresses();
+  }, [signedIn, loadAddresses]);
 
-  const onBlur = (field: CheckoutField) => {
-    setTouched((prev) => ({ ...prev, [field]: true }));
-    validateField(field);
-  };
+  useEffect(() => {
+    if (addressStatus !== "ready") return;
+    const preferred = addresses.find((a) => a.isDefault) ?? addresses[0];
+    setAddressChoice((current) =>
+      current !== NEW_ADDRESS && addresses.some((a) => a.id === current) ? current : (preferred?.id ?? NEW_ADDRESS),
+    );
+  }, [addressStatus, addresses]);
+
+  // Signed in: auto-fill name, phone and email once (never overwrite what was typed).
+  const { setValues } = form;
+  useEffect(() => {
+    if (!signedIn || prefilled.current || !profile) return;
+    prefilled.current = true;
+    setValues((v) => ({
+      ...v,
+      fullName: v.fullName || profile.fullName,
+      phone: v.phone || (profile.phone ? formatPhone(profile.phone) : ""),
+      email: v.email || user.email,
+    }));
+  }, [signedIn, profile, user, setValues]);
 
   const describeIssue = (issue: StockIssue) => {
     const product = useProductStore.getState().products.find((p) => p.id === issue.productId);
@@ -83,43 +120,76 @@ export function CheckoutView() {
       : t("checkout.stockIssueInsufficient", { name, size: issue.size, count: issue.available });
   };
 
+  const savedAddress = signedIn ? addresses.find((a) => a.id === addressChoice) : undefined;
+
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (submitting) return;
     setFormError(null);
     setStockMessages([]);
 
-    const parsed = checkoutSchema.safeParse(values);
-    if (!parsed.success) {
-      const fieldErrors = toFieldErrors<CheckoutField>(parsed.error);
-      setErrors(fieldErrors);
-      setTouched({ fullName: true, phone: true, city: true, otherCity: true, address: true, notes: true });
+    const data = savedAddress ? form.validate(checkoutContactSchema) : form.validate();
+    if (!data) {
       setFormError(t("checkout.fixErrors"));
-      const firstField = Object.keys(fieldErrors)[0];
-      if (firstField) formRef.current?.querySelector<HTMLElement>(`[name="${firstField}"]`)?.focus();
       return;
     }
+    const v = form.values;
+    const address = savedAddress
+      ? {
+          city: savedAddress.city,
+          address: formatAddressLine(savedAddress),
+          notes: savedAddress.deliveryNotes,
+        }
+      : {
+          city: cityFromForm(v),
+          address: formatAddressLine(v),
+          notes: v.deliveryNotes,
+        };
 
     setSubmitting(true);
-    const data = parsed.data;
+
+    // Save the new address to the account first (best effort, never blocks the order).
+    if (signedIn && !savedAddress && saveNewAddress) {
+      await saveAddress({
+        label: v.label,
+        city: address.city,
+        neighborhood: v.neighborhood,
+        street: v.street,
+        building: v.building,
+        landmark: v.landmark,
+        deliveryNotes: v.deliveryNotes,
+        isDefault: addresses.length === 0,
+      }).catch(() => undefined);
+    }
+
     const result = await placeOrder({
       items: cartItems,
       discountCode,
       locale,
       customer: {
-        fullName: data.fullName,
-        phone: data.phone,
-        city: data.city === OTHER_CITY ? (data.otherCity ?? "") : data.city,
-        address: data.address,
-        notes: data.notes ?? "",
+        fullName: v.fullName,
+        phone: v.phone,
+        email: v.email || (signedIn ? user.email : ""),
+        ...address,
       },
     });
 
     if (result.ok) {
       setPlaced(true);
-      useOrderStore.getState().add(result.order);
-      await Promise.all([useProductStore.getState().load(true), useDiscountStore.getState().load(true)]);
-      router.push(`/order/${result.order.id}`);
+      // Guest asked for an account: create it now that the order is safe.
+      if (!signedIn && v.createAccount) {
+        const account = await signUp({
+          fullName: v.fullName,
+          phone: v.phone,
+          email: v.email,
+          password: v.password,
+          next: "/account?tab=orders",
+        });
+        if (account.ok) toast(t("checkout.accountCreated", { email: v.email }), { variant: "success", duration: 8000 });
+        else toast(t("checkout.accountFailed", { reason: t(account.error) }), { variant: "error", duration: 8000 });
+      }
+      void useProductStore.getState().load(true);
+      router.push(`/order/${result.orderId}?t=${result.accessToken}&new=1`);
       clearCart();
       return;
     }
@@ -139,14 +209,16 @@ export function CheckoutView() {
         }),
       );
       window.scrollTo({ top: 0, behavior: "smooth" });
-    } else if (result.reason === "storage") {
-      setFormError(t("checkout.storageError"));
+    } else if (result.reason === "invalid") {
+      setFormError(t("checkout.invalidError"));
+    } else if (result.reason === "network") {
+      setFormError(t("checkout.networkError"));
     } else {
       setFormError(t("checkout.genericError"));
     }
   };
 
-  if (!hydrated || !productsReady || placed) return <CheckoutSkeleton />;
+  if (!hydrated || !productsReady || placed || authStatus === "loading") return <CheckoutSkeleton />;
 
   if (summary.lines.length === 0 && stockMessages.length === 0) {
     return (
@@ -165,11 +237,11 @@ export function CheckoutView() {
     );
   }
 
-  const err = (field: CheckoutField) => (errors[field] ? t(errors[field]!) : undefined);
-  const cityOptions = [
-    ...MOROCCAN_CITIES.map((c) => ({ value: c, label: c })),
-    { value: OTHER_CITY, label: t("checkout.otherCity") },
-  ];
+  const err = (field: CheckoutField) => {
+    const key = form.errorKey(field) as TranslationKey | undefined;
+    return key ? t(key) : undefined;
+  };
+  const showForm = signedIn || guestChosen;
 
   return (
     <div className="mx-auto max-w-site px-6 pb-24 pt-[calc(theme(spacing.header)+3rem)] lg:px-10">
@@ -194,144 +266,271 @@ export function CheckoutView() {
           <OrderSummary summary={summary} />
         </div>
 
-        <form ref={formRef} onSubmit={onSubmit} noValidate className="order-2 flex flex-col gap-10 lg:order-1">
-          <fieldset className="flex flex-col gap-6">
-            <legend className="mb-6 text-xs uppercase tracking-label text-fg">{t("checkout.contact")}</legend>
+        <div className="order-2 flex flex-col gap-10 lg:order-1">
+          {/* Step 0: guest or account (never a login wall) */}
+          {!signedIn && !guestChosen && (
+            <section aria-labelledby="checkout-how" className="flex flex-col gap-4">
+              <h2 id="checkout-how" className="text-xs uppercase tracking-label text-fg">
+                {t("checkout.howTitle")}
+              </h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => setGuestChosen(true)}
+                  className="group flex min-h-32 flex-col justify-between gap-4 border border-fg p-5 text-start transition-colors duration-150 hover:bg-surface"
+                >
+                  <span className="flex items-center justify-between text-sm font-medium uppercase tracking-label text-fg">
+                    {t("checkout.guest")}
+                    <ArrowRight className="rtl-flip h-4 w-4" strokeWidth={1.5} aria-hidden />
+                  </span>
+                  <span className="text-xs leading-relaxed text-muted">{t("checkout.guestHint")}</span>
+                </button>
+                <Link
+                  href="/login?next=/checkout"
+                  className="group flex min-h-32 flex-col justify-between gap-4 border border-line p-5 transition-colors duration-150 hover:border-fg hover:bg-surface"
+                >
+                  <span className="flex items-center justify-between text-sm font-medium uppercase tracking-label text-fg">
+                    {t("checkout.login")}
+                    <UserRound className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+                  </span>
+                  <span className="text-xs leading-relaxed text-muted">{t("checkout.loginHint")}</span>
+                </Link>
+              </div>
+            </section>
+          )}
 
-            <Field id="fullName" label={t("checkout.fullName")} error={err("fullName")}>
-              <Input
-                id="fullName"
-                name="fullName"
-                autoComplete="name"
-                placeholder={t("checkout.fullNamePlaceholder")}
-                value={values.fullName}
-                onChange={(e) => setField("fullName", e.target.value)}
-                onBlur={() => onBlur("fullName")}
-                invalid={!!errors.fullName}
-                aria-describedby={describedBy("fullName", err("fullName"))}
-                aria-required
-              />
-            </Field>
+          {showForm && (
+            <form ref={form.formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-10">
+              {signedIn ? (
+                <p className="flex items-center gap-2 border border-line px-4 py-3 text-xs text-muted">
+                  <UserRound className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden />
+                  <span dir="auto">{t("checkout.signedInAs", { email: user.email })}</span>
+                </p>
+              ) : (
+                <p className="flex items-center justify-between gap-3 border border-line px-4 py-2 text-xs text-muted">
+                  <span>{t("checkout.guest")}</span>
+                  <Button variant="link" className="min-h-11 text-xs" onClick={() => setGuestChosen(false)}>
+                    {t("checkout.changeMethod")}
+                  </Button>
+                </p>
+              )}
 
-            <Field id="phone" label={t("checkout.phone")} error={err("phone")} hint={t("checkout.phoneHint")}>
-              <Input
-                id="phone"
-                name="phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                dir="ltr"
-                placeholder={t("checkout.phonePlaceholder")}
-                value={values.phone}
-                onChange={(e) => setField("phone", e.target.value)}
-                onBlur={() => onBlur("phone")}
-                invalid={!!errors.phone}
-                aria-describedby={describedBy("phone", err("phone"), t("checkout.phoneHint"))}
-                aria-required
-                className="rtl:text-right"
-              />
-            </Field>
+              <fieldset className="flex flex-col gap-6">
+                <legend className="mb-6 text-xs uppercase tracking-label text-fg">{t("checkout.contact")}</legend>
 
-            <div className="grid gap-6 sm:grid-cols-2">
-              <Field id="city" label={t("checkout.city")} error={err("city")} className={values.city === OTHER_CITY ? "" : "sm:col-span-2"}>
-                <Select
-                  id="city"
-                  name="city"
-                  autoComplete="address-level2"
-                  placeholder={t("checkout.cityPlaceholder")}
-                  options={cityOptions}
-                  value={values.city}
-                  onChange={(e) => {
-                    setField("city", e.target.value);
-                    setTouched((p) => ({ ...p, city: true }));
-                    validateField("city", { ...values, city: e.target.value });
-                  }}
-                  onBlur={() => onBlur("city")}
-                  invalid={!!errors.city}
-                  aria-describedby={describedBy("city", err("city"))}
-                  aria-required
-                />
-              </Field>
-              {values.city === OTHER_CITY && (
-                <Field id="otherCity" label={t("checkout.otherCityName")} error={err("otherCity")}>
+                <Field id="fullName" label={t("checkout.fullName")} error={err("fullName")}>
                   <Input
-                    id="otherCity"
-                    name="otherCity"
-                    autoComplete="address-level2"
-                    placeholder={t("checkout.otherCityPlaceholder")}
-                    value={values.otherCity}
-                    onChange={(e) => setField("otherCity", e.target.value)}
-                    onBlur={() => onBlur("otherCity")}
-                    invalid={!!errors.otherCity}
-                    aria-describedby={describedBy("otherCity", err("otherCity"))}
+                    id="fullName"
+                    name="fullName"
+                    autoComplete="name"
+                    placeholder={t("checkout.fullNamePlaceholder")}
+                    value={form.values.fullName}
+                    onChange={(e) => form.setField("fullName", e.target.value)}
+                    onBlur={() => form.onBlur("fullName")}
+                    invalid={!!err("fullName")}
+                    aria-describedby={describedBy("fullName", err("fullName"))}
                     aria-required
                   />
                 </Field>
-              )}
-            </div>
 
-            <Field id="address" label={t("checkout.address")} error={err("address")}>
-              <Textarea
-                id="address"
-                name="address"
-                autoComplete="street-address"
-                rows={2}
-                placeholder={t("checkout.addressPlaceholder")}
-                value={values.address}
-                onChange={(e) => setField("address", e.target.value)}
-                onBlur={() => onBlur("address")}
-                invalid={!!errors.address}
-                aria-describedby={describedBy("address", err("address"))}
-                aria-required
-              />
-            </Field>
+                <Field id="phone" label={t("checkout.phone")} error={err("phone")} hint={t("checkout.phoneHint")}>
+                  <Input
+                    id="phone"
+                    name="phone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    dir="ltr"
+                    placeholder={t("checkout.phonePlaceholder")}
+                    value={form.values.phone}
+                    onChange={(e) => form.setField("phone", e.target.value)}
+                    onBlur={() => form.onBlur("phone")}
+                    invalid={!!err("phone")}
+                    aria-describedby={describedBy("phone", err("phone"), t("checkout.phoneHint"))}
+                    aria-required
+                    className="rtl:text-right"
+                  />
+                </Field>
 
-            <Field id="notes" label={t("checkout.notes")} optionalLabel={t("common.optional")} error={err("notes")}>
-              <Textarea
-                id="notes"
-                name="notes"
-                rows={3}
-                placeholder={t("checkout.notesPlaceholder")}
-                value={values.notes}
-                onChange={(e) => setField("notes", e.target.value)}
-                onBlur={() => onBlur("notes")}
-                invalid={!!errors.notes}
-                aria-describedby={describedBy("notes", err("notes"))}
-                maxLength={500}
-              />
-            </Field>
-          </fieldset>
+                {!signedIn && (
+                  <>
+                    <Field
+                      id="email"
+                      label={t("checkout.email")}
+                      optionalLabel={form.values.createAccount ? undefined : t("common.optional")}
+                      error={err("email")}
+                      hint={t("checkout.emailHint")}
+                    >
+                      <Input
+                        id="email"
+                        name="email"
+                        type="email"
+                        inputMode="email"
+                        autoComplete="email"
+                        dir="ltr"
+                        placeholder={t("checkout.emailPlaceholder")}
+                        value={form.values.email}
+                        onChange={(e) => form.setField("email", e.target.value)}
+                        onBlur={() => form.onBlur("email")}
+                        invalid={!!err("email")}
+                        aria-describedby={describedBy("email", err("email"), t("checkout.emailHint"))}
+                        className="rtl:text-right"
+                      />
+                    </Field>
 
-          <fieldset className="flex flex-col gap-4">
-            <legend className="mb-4 text-xs uppercase tracking-label text-fg">{t("checkout.payment")}</legend>
-            <div className="flex items-start gap-4 border border-fg p-5">
-              <span aria-hidden className="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-fg">
-                <span className="h-2 w-2 rounded-full bg-fg" />
-              </span>
-              <div className="flex flex-1 flex-col gap-1">
-                <span className="text-sm text-fg">{t("checkout.cod")}</span>
-                <span className="text-xs text-muted">{t("checkout.codDescription")}</span>
+                    <div className="flex flex-col gap-4 border border-line p-4">
+                      <label className="flex min-h-11 cursor-pointer items-start gap-3">
+                        <input
+                          type="checkbox"
+                          name="createAccount"
+                          checked={form.values.createAccount}
+                          onChange={(e) => form.setField("createAccount", e.target.checked)}
+                          className="mt-1 h-4 w-4 shrink-0 accent-fg"
+                          aria-describedby="createAccount-hint"
+                        />
+                        <span className="flex flex-col gap-1">
+                          <span className="text-sm text-fg">{t("checkout.createAccount")}</span>
+                          <span id="createAccount-hint" className="text-xs leading-relaxed text-muted">
+                            {t("checkout.createAccountHint")}
+                          </span>
+                        </span>
+                      </label>
+                      {form.values.createAccount && (
+                        <Field id="password" label={t("checkout.password")} error={err("password")} hint={t("auth.register.passwordHint")}>
+                          <PasswordInput
+                            id="password"
+                            name="password"
+                            autoComplete="new-password"
+                            showLabel={t("auth.showPassword")}
+                            hideLabel={t("auth.hidePassword")}
+                            value={form.values.password}
+                            onChange={(e) => form.setField("password", e.target.value)}
+                            onBlur={() => form.onBlur("password")}
+                            invalid={!!err("password")}
+                            aria-describedby={describedBy("password", err("password"), t("auth.register.passwordHint"))}
+                          />
+                          <PasswordStrength password={form.values.password} />
+                        </Field>
+                      )}
+                    </div>
+                  </>
+                )}
+              </fieldset>
+
+              <fieldset className="flex flex-col gap-6">
+                <legend className="mb-6 text-xs uppercase tracking-label text-fg">{t("checkout.deliveryAddress")}</legend>
+
+                {signedIn && addressStatus !== "ready" && addressStatus !== "error" && <Skeleton className="h-24 w-full" />}
+
+                {signedIn && addresses.length > 0 && (
+                  <div role="radiogroup" aria-label={t("checkout.deliveryAddress")} className="flex flex-col gap-3">
+                    {addresses.map((a) => (
+                      <AddressOption
+                        key={a.id}
+                        checked={addressChoice === a.id}
+                        onSelect={() => setAddressChoice(a.id)}
+                        title={a.label || t("account.addresses.labelFallback")}
+                        badge={a.isDefault ? t("account.addresses.default") : undefined}
+                      >
+                        <AddressSummary address={a} />
+                      </AddressOption>
+                    ))}
+                    <AddressOption
+                      checked={addressChoice === NEW_ADDRESS}
+                      onSelect={() => setAddressChoice(NEW_ADDRESS)}
+                      title={t("checkout.newAddress")}
+                    />
+                  </div>
+                )}
+
+                {!savedAddress && (!signedIn || addressStatus === "ready" || addressStatus === "error") && (
+                  <>
+                    <AddressFields
+                      values={form.values}
+                      errorKey={(f) => form.errorKey(f)}
+                      setField={(f, v) => form.setField(f, v)}
+                      onBlur={(f) => form.onBlur(f)}
+                      showLabel={signedIn}
+                    />
+                    {signedIn && (
+                      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-fg">
+                        <input
+                          type="checkbox"
+                          checked={saveNewAddress}
+                          onChange={(e) => setSaveNewAddress(e.target.checked)}
+                          className="h-4 w-4 accent-fg"
+                        />
+                        {t("checkout.saveAddress")}
+                      </label>
+                    )}
+                  </>
+                )}
+              </fieldset>
+
+              <fieldset className="flex flex-col gap-4">
+                <legend className="mb-4 text-xs uppercase tracking-label text-fg">{t("checkout.payment")}</legend>
+                <div className="flex items-start gap-4 border border-fg p-5">
+                  <span aria-hidden className="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-fg">
+                    <span className="h-2 w-2 rounded-full bg-fg" />
+                  </span>
+                  <div className="flex flex-1 flex-col gap-1">
+                    <span className="text-sm text-fg">{t("checkout.cod")}</span>
+                    <span className="text-xs text-muted">{t("checkout.codDescription")}</span>
+                  </div>
+                  <Banknote className="h-5 w-5 text-muted" strokeWidth={1.5} aria-hidden />
+                </div>
+              </fieldset>
+
+              <div className="flex flex-col gap-4">
+                {formError && (
+                  <p role="alert" className="text-sm text-danger">
+                    {formError}
+                  </p>
+                )}
+                <Button type="submit" size="lg" fullWidth disabled={submitting || summary.hasIssues} aria-busy={submitting}>
+                  <Lock className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+                  {submitting ? t("checkout.placing") : t("checkout.placeOrder")}
+                </Button>
+                {summary.hasIssues && <p className="text-xs text-danger">{t("cart.fixCart")}</p>}
+                <p className="text-xs leading-relaxed text-muted">{t("checkout.terms")}</p>
               </div>
-              <Banknote className="h-5 w-5 text-muted" strokeWidth={1.5} aria-hidden />
-            </div>
-          </fieldset>
-
-          <div className="flex flex-col gap-4">
-            {formError && (
-              <p role="alert" className="text-sm text-danger">
-                {formError}
-              </p>
-            )}
-            <Button type="submit" size="lg" fullWidth disabled={submitting || summary.hasIssues} aria-busy={submitting}>
-              <Lock className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-              {submitting ? t("checkout.placing") : t("checkout.placeOrder")}
-            </Button>
-            {summary.hasIssues && <p className="text-xs text-danger">{t("cart.fixCart")}</p>}
-            <p className="text-xs leading-relaxed text-muted">{t("checkout.terms")}</p>
-          </div>
-        </form>
+            </form>
+          )}
+        </div>
       </div>
     </div>
+  );
+}
+
+function AddressOption({
+  checked,
+  onSelect,
+  title,
+  badge,
+  children,
+}: {
+  checked: boolean;
+  onSelect: () => void;
+  title: string;
+  badge?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <label
+      className={cn(
+        "flex cursor-pointer items-start gap-4 border p-4 transition-colors duration-150",
+        checked ? "border-fg" : "border-line hover:border-line-strong",
+      )}
+    >
+      <input type="radio" name="savedAddress" checked={checked} onChange={onSelect} className="mt-1 h-4 w-4 shrink-0 accent-fg" />
+      <span className="flex flex-1 flex-col gap-2">
+        <span className="flex items-center gap-3 text-xs uppercase tracking-label text-fg">
+          {title}
+          {badge && <Badge variant="outline">{badge}</Badge>}
+        </span>
+        {children}
+      </span>
+    </label>
   );
 }
 

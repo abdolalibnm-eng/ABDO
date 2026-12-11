@@ -1,22 +1,24 @@
 "use client";
 
 import { useEffect } from "react";
-import { repositories } from "@/lib/repositories";
+import { LOCALE_COOKIE } from "@/lib/config";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
-import { useAdminStore } from "@/lib/store/adminStore";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { useAuthStore } from "@/lib/store/authStore";
 import { useCartStore } from "@/lib/store/cartStore";
 import { useDiscountStore } from "@/lib/store/discountStore";
 import { useHydrationStore } from "@/lib/store/hydrationStore";
-import { useOrderStore } from "@/lib/store/orderStore";
 import { useProductStore } from "@/lib/store/productStore";
 import { useSettingsStore } from "@/lib/store/settingsStore";
-import { LOCALE_COOKIE } from "@/lib/config";
+import { AuthSync } from "./AuthSync";
 
 /**
  * Runs once after mount:
- *  - rehydrates persisted Zustand stores (skipHydration avoids SSR mismatches),
- *  - loads catalog / orders / discounts through the repository layer,
- *  - keeps every open tab in sync.
+ *  - rehydrates the persisted guest cart and language preference
+ *    (skipHydration avoids SSR mismatches),
+ *  - loads the catalog from Supabase and re-checks a saved discount code,
+ *  - refreshes stock when the tab regains focus, so carts see sell-outs early,
+ *  - keeps the guest cart in sync across tabs.
  */
 export function StoreBootstrap() {
   const { locale, setLocale } = useLocale();
@@ -24,11 +26,7 @@ export function StoreBootstrap() {
   useEffect(() => {
     let cancelled = false;
 
-    Promise.all([
-      useCartStore.persist.rehydrate(),
-      useSettingsStore.persist.rehydrate(),
-      useAdminStore.persist.rehydrate(),
-    ]).then(() => {
+    Promise.all([useCartStore.persist.rehydrate(), useSettingsStore.persist.rehydrate()]).then(() => {
       if (cancelled) return;
       useHydrationStore.getState().setHydrated();
       // Cookie cleared but a saved preference exists: restore it.
@@ -36,31 +34,36 @@ export function StoreBootstrap() {
       const hasCookie = document.cookie.split("; ").some((c) => c.startsWith(`${LOCALE_COOKIE}=`));
       if (!hasCookie && saved !== locale && localStorage.getItem("zaza:settings")) setLocale(saved);
       else useSettingsStore.setState({ locale });
+
+      const code = useCartStore.getState().discountCode;
+      if (code && isSupabaseConfigured) void useDiscountStore.getState().lookup(code, true).catch(() => undefined);
     });
 
-    void useProductStore.getState().load();
-    void useOrderStore.getState().load();
-    void useDiscountStore.getState().load();
+    if (isSupabaseConfigured) void useProductStore.getState().load();
+    else useProductStore.setState({ status: "error" });
 
-    const unsubscribe = repositories.subscribe(() => {
+    let lastRefresh = Date.now();
+    const onVisible = () => {
+      if (document.visibilityState !== "visible" || Date.now() - lastRefresh < 30_000) return;
+      lastRefresh = Date.now();
       void useProductStore.getState().load(true);
-      void useOrderStore.getState().load(true);
-      void useDiscountStore.getState().load(true);
-    });
+    };
+    document.addEventListener("visibilitychange", onVisible);
 
     const onStorage = (event: StorageEvent) => {
-      if (event.key === "zaza:cart") void useCartStore.persist.rehydrate();
+      // Only the guest cart lives in LocalStorage; a signed-in cart syncs through the database.
+      if (event.key === "zaza:cart" && !useAuthStore.getState().user) void useCartStore.persist.rehydrate();
     };
     window.addEventListener("storage", onStorage);
 
     return () => {
       cancelled = true;
-      unsubscribe();
+      document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("storage", onStorage);
     };
     // Bootstrap must run exactly once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return null;
+  return <AuthSync />;
 }

@@ -5,56 +5,57 @@ import { repositories } from "@/lib/repositories";
 import type { Order, OrderStatus } from "@/types";
 import { useProductStore, type LoadStatus } from "./productStore";
 
-/** Allowed transitions: pending -> confirmed -> delivered; pending/confirmed -> cancelled. */
+/**
+ * Allowed transitions (mirrors admin_update_order_status in supabase/schema.sql,
+ * which is the real enforcement): pending -> confirmed -> shipped -> delivered,
+ * and cancelled from any non-final status.
+ */
 export const STATUS_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   pending: ["confirmed", "cancelled"],
-  confirmed: ["delivered", "cancelled"],
+  confirmed: ["shipped", "cancelled"],
+  shipped: ["delivered", "cancelled"],
   delivered: [],
   cancelled: [],
 };
 
 interface OrderState {
+  /** Admin dashboard data: every order (RLS returns only a customer's own to non-admins). */
   orders: Order[];
   status: LoadStatus;
   load: (force?: boolean) => Promise<void>;
-  /** Adds a freshly created order (created by the checkout service). */
+  /** Caches an order fetched on its own (receipt page). */
   add: (order: Order) => void;
-  /** Changes status; cancelling returns the items to stock. */
   updateStatus: (id: string, status: OrderStatus) => Promise<Order>;
+  reset: () => void;
 }
 
-export const useOrderStore = create<OrderState>()((set, get) => ({
-  orders: [],
-  status: "idle",
+export const useOrderStore = create<OrderState>()((set, get) => {
+  const replace = (updated: Order) =>
+    set((state) => ({ orders: state.orders.map((o) => (o.id === updated.id ? updated : o)) }));
 
-  load: async (force = false) => {
-    if (!force && (get().status === "loading" || get().status === "ready")) return;
-    if (get().status !== "ready") set({ status: "loading" });
-    try {
-      const orders = await repositories.orders.list();
-      set({ orders, status: "ready" });
-    } catch {
-      set({ status: "error" });
-    }
-  },
+  return {
+    orders: [],
+    status: "idle",
 
-  add: (order) =>
-    set((state) => ({ orders: [order, ...state.orders.filter((o) => o.id !== order.id)] })),
+    load: async (force = false) => {
+      if (!force && (get().status === "loading" || get().status === "ready")) return;
+      if (get().status !== "ready") set({ status: "loading" });
+      try {
+        set({ orders: await repositories.orders.list(), status: "ready" });
+      } catch {
+        set({ status: "error" });
+      }
+    },
 
-  updateStatus: async (id, status) => {
-    const current = get().orders.find((o) => o.id === id) ?? (await repositories.orders.getById(id));
-    if (!current) throw new Error("order-not-found");
-    if (!STATUS_TRANSITIONS[current.status].includes(status)) {
-      throw new Error(`invalid-transition:${current.status}->${status}`);
-    }
-    if (status === "cancelled") {
-      await repositories.products.releaseStock(
-        current.items.map((i) => ({ productId: i.productId, size: i.size, quantity: i.quantity })),
-      );
-      await useProductStore.getState().load(true);
-    }
-    const updated = await repositories.orders.updateStatus(id, status);
-    set((state) => ({ orders: state.orders.map((o) => (o.id === id ? updated : o)) }));
-    return updated;
-  },
-}));
+    add: (order) => set((state) => ({ orders: [order, ...state.orders.filter((o) => o.id !== order.id)] })),
+
+    updateStatus: async (id, status) => {
+      const updated = await repositories.orders.updateStatus(id, status);
+      replace(updated);
+      if (status === "cancelled") void useProductStore.getState().load(true);
+      return updated;
+    },
+
+    reset: () => set({ orders: [], status: "idle" }),
+  };
+});

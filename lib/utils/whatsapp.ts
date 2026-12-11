@@ -70,3 +70,8 @@ export function buildCustomerWhatsAppLink(order: Order): string {
 export function buildContactLink(): string {
   return `https://wa.me/${STORE_CONFIG.whatsappNumber}`;
 }
+
+/** wa.me link from the admin to any customer phone (Customers page). */
+export function buildPhoneWhatsAppLink(phone: string): string {
+  return `https://wa.me/${toWhatsAppNumber(phone)}`;
+}

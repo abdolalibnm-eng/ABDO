@@ -1,10 +1,8 @@
-"use client";
-
 import { STORE_CONFIG } from "@/lib/config";
 import { totalStock } from "@/lib/utils/stock";
 import type { Locale, Product } from "@/types";
 
-/** schema.org Product structured data, built from live catalog data. */
+/** schema.org Product structured data, rendered on the server from Supabase. */
 export function ProductJsonLd({ product, locale }: { product: Product; locale: Locale }) {
   const url = `${STORE_CONFIG.siteUrl}/product/${product.slug}`;
   const data = {

@@ -31,7 +31,7 @@ export function useCart(): CartSummary {
   const items = useCartStore((s) => s.items);
   const discountCode = useCartStore((s) => s.discountCode);
   const products = useProductStore((s) => s.products);
-  const discounts = useDiscountStore((s) => s.discounts);
+  const lookups = useDiscountStore((s) => s.lookups);
 
   return useMemo(() => {
     const lines: CartLine[] = [...items]
@@ -52,8 +52,9 @@ export function useCart(): CartSummary {
 
     const valid = lines.filter((l) => l.state === "ok");
     const subtotal = valid.reduce((s, l) => s + l.lineTotal, 0);
-    const code = discountCode ? discounts.find((d) => d.code === discountCode) : undefined;
-    const discountEvaluation = discountCode ? evaluateDiscount(code, subtotal) : null;
+    // Codes are checked through lookup_discount(); until the answer arrives there is no evaluation.
+    const known = discountCode ? discountCode in lookups : false;
+    const discountEvaluation = discountCode && known ? evaluateDiscount(lookups[discountCode], subtotal) : null;
     const discount = discountEvaluation?.ok ? discountEvaluation.amount : 0;
 
     return {
@@ -65,5 +66,5 @@ export function useCart(): CartSummary {
       discountEvaluation,
       hasIssues: lines.some((l) => l.state !== "ok"),
     };
-  }, [items, discountCode, products, discounts]);
+  }, [items, discountCode, products, lookups]);
 }

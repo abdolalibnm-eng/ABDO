@@ -51,7 +51,7 @@ export interface CartItem {
   addedAt: string;
 }
 
-export const ORDER_STATUSES = ["pending", "confirmed", "delivered", "cancelled"] as const;
+export const ORDER_STATUSES = ["pending", "confirmed", "shipped", "delivered", "cancelled"] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 /** Immutable snapshot of a cart line at the moment the order was placed. */
@@ -70,6 +70,8 @@ export interface Customer {
   fullName: string;
   /** Normalised to +212XXXXXXXXX */
   phone: string;
+  /** Optional for guests; lets them claim the order after creating an account. */
+  email: string;
   city: string;
   address: string;
   notes: string;
@@ -88,6 +90,10 @@ export interface Order {
   /** Language the customer used when ordering (drives the WhatsApp message). */
   locale: Locale;
   paymentMethod: "cod";
+  /** Account that placed the order; null for guest orders. */
+  userId: string | null;
+  /** Secret for the guest receipt link (/order/<id>?t=<token>). Only visible to the buyer and admins. */
+  accessToken?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -119,12 +125,49 @@ export interface StockIssue extends StockLine {
   available: number;
 }
 
-export type StockReservation = { ok: true } | { ok: false; issues: StockIssue[] };
+/* ------------------------------------------------------------------ */
+/* Accounts                                                            */
+/* ------------------------------------------------------------------ */
 
-export interface StoreBackup {
-  version: 1;
-  exportedAt: string;
-  products: Product[];
-  orders: Order[];
-  discounts: DiscountCode[];
+export type UserRole = "customer" | "admin";
+
+export interface Profile {
+  id: string;
+  fullName: string;
+  /** +212XXXXXXXXX or "" when not provided yet (e.g. Google sign-in). */
+  phone: string;
+  email: string;
+  role: UserRole;
+  createdAt: string;
+}
+
+export interface Address {
+  id: string;
+  /** Free label such as Home / Work. */
+  label: string;
+  city: string;
+  neighborhood: string;
+  street: string;
+  building: string;
+  landmark: string;
+  /** Extra notes for the delivery person. */
+  deliveryNotes: string;
+  isDefault: boolean;
+  createdAt: string;
+}
+
+export type AddressInput = Omit<Address, "id" | "createdAt"> & { id?: string };
+
+/** Row of the admin Customers page. */
+export interface CustomerSummary {
+  id: string;
+  fullName: string;
+  phone: string;
+  email: string;
+  role: UserRole;
+  createdAt: string;
+  orderCount: number;
+  /** Confirmed + shipped + delivered totals, in MAD. */
+  totalSpent: number;
+  lastOrderAt: string | null;
 }

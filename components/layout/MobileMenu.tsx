@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, UserRound } from "lucide-react";
 import { Drawer } from "@/components/ui/Drawer";
 import { useTranslation } from "@/lib/i18n/useTranslation";
+import { useAuthStore } from "@/lib/store/authStore";
 import { useUiStore } from "@/lib/store/uiStore";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { NAV_CATEGORIES, categoryHref } from "./navLinks";
@@ -13,6 +14,7 @@ export function MobileMenu() {
   const open = useUiStore((s) => s.menuOpen);
   const setOpen = useUiStore((s) => s.setMenuOpen);
   const close = () => setOpen(false);
+  const signedIn = useAuthStore((s) => s.status === "signedIn");
 
   const links = [
     { href: "/", label: t("nav.home") },
@@ -37,7 +39,15 @@ export function MobileMenu() {
             </li>
           ))}
         </ul>
-        <div className="pt-8">
+        <div className="flex flex-col gap-2 pt-8">
+          <Link
+            href={signedIn ? "/account" : "/login"}
+            onClick={close}
+            className="flex h-11 items-center gap-3 text-sm text-fg"
+          >
+            <UserRound className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+            {signedIn ? t("nav.account") : t("nav.login")}
+          </Link>
           <LanguageSwitcher className="-ms-2" />
         </div>
       </nav>

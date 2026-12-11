@@ -1,6 +1,6 @@
 import { SIZES, type Order, type OrderStatus, type Product, type Size } from "@/types";
 
-const REVENUE_STATUSES: OrderStatus[] = ["confirmed", "delivered"];
+const REVENUE_STATUSES: OrderStatus[] = ["confirmed", "shipped", "delivered"];
 
 export function isRevenueOrder(order: Order): boolean {
   return REVENUE_STATUSES.includes(order.status);
@@ -15,7 +15,7 @@ export interface DashboardStats {
 }
 
 export function computeStats(orders: Order[]): DashboardStats {
-  const byStatus: Record<OrderStatus, number> = { pending: 0, confirmed: 0, delivered: 0, cancelled: 0 };
+  const byStatus: Record<OrderStatus, number> = { pending: 0, confirmed: 0, shipped: 0, delivered: 0, cancelled: 0 };
   let revenue = 0;
   let revenueOrders = 0;
   for (const order of orders) {

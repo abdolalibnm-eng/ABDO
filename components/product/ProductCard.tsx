@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils/cn";
 import { SIZES, type Product } from "@/types";
 import { Price } from "./Price";
 import { ProductImage } from "./ProductImage";
+import { WishlistButton } from "./WishlistButton";
 
 interface ProductCardProps {
   product: Product;
@@ -65,6 +66,7 @@ export function ProductCard({
           )}
         </div>
       </Link>
+      <WishlistButton productId={product.id} name={name} className="absolute end-1 top-1" />
 
       <div className="flex flex-col gap-1.5 pt-3">
         <div className="flex items-start justify-between gap-3">

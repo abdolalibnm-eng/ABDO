@@ -85,7 +85,7 @@ export function Overview() {
       </div>
 
       <Card title={t("admin.stats.ordersByStatus")}>
-        <ul className="grid grid-cols-2 gap-px bg-line sm:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-px bg-line sm:grid-cols-5">
           {ORDER_STATUSES.map((status) => (
             <li key={status} className="bg-surface">
               <Link

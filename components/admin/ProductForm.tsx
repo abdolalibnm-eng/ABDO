@@ -183,8 +183,8 @@ function ProductForm({ product, onDone }: { product: Product | null; onDone: () 
       toast(t("admin.productsPage.saved"), { variant: "success" });
       onDone();
     } catch (error) {
-      if (error instanceof RepositoryError && error.code === "quota") {
-        toast(t("admin.saveFailedQuota"), { variant: "error", duration: 6000 });
+      if (error instanceof RepositoryError && error.code === "forbidden") {
+        toast(t("admin.saveFailedForbidden"), { variant: "error", duration: 6000 });
       } else if (error instanceof RepositoryError && error.code === "conflict") {
         setErrors({ slug: "validation.slugTaken" });
       } else {

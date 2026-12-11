@@ -1,21 +1,17 @@
 import type { Metadata } from "next";
+import { ProductJsonLd } from "@/components/product/ProductJsonLd";
 import { ProductView } from "@/components/product/ProductView";
-import { SEED_PRODUCTS } from "@/data/seed";
 import { STORE_CONFIG } from "@/lib/config";
 import { getServerLocale } from "@/lib/i18n/server";
+import { getPublicProduct } from "@/lib/server/catalog";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-/**
- * Catalog data lives client-side (LocalStorage), so server metadata is built
- * from the seed catalog. Once on Supabase, fetch the product here instead.
- */
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const locale = await getServerLocale();
-  const product = SEED_PRODUCTS.find((p) => p.slug === slug);
+  const [locale, product] = await Promise.all([getServerLocale(), getPublicProduct(slug)]);
   if (!product) return { title: STORE_CONFIG.name };
   const title = product.name[locale];
   const description = product.description[locale];
@@ -37,5 +33,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function ProductPage({ params }: PageProps) {
   const { slug } = await params;
-  return <ProductView slug={slug} />;
+  const [locale, product] = await Promise.all([getServerLocale(), getPublicProduct(slug)]);
+  return (
+    <>
+      {product && <ProductJsonLd product={product} locale={locale} />}
+      <ProductView slug={slug} />
+    </>
+  );
 }

@@ -3,34 +3,33 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { ArrowUpRight, ClipboardList, Database, LayoutDashboard, LogOut, Shirt, Tag } from "lucide-react";
+import { ArrowUpRight, ClipboardList, LayoutDashboard, LogOut, Shirt, Tag, Users } from "lucide-react";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { Wordmark } from "@/components/layout/Wordmark";
 import { useTranslation } from "@/lib/i18n/useTranslation";
-import { useAdminStore } from "@/lib/store/adminStore";
+import { signOut } from "@/lib/services/auth";
 import { useOrderStore } from "@/lib/store/orderStore";
 import { cn } from "@/lib/utils/cn";
-import { PinGate } from "./PinGate";
-import { StorageWarning } from "./StorageWarning";
+import { AdminGate } from "./AdminGate";
 
 const NAV = [
   { href: "/admin", key: "admin.overview", icon: LayoutDashboard },
   { href: "/admin/products", key: "admin.products", icon: Shirt },
   { href: "/admin/orders", key: "admin.orders", icon: ClipboardList },
+  { href: "/admin/customers", key: "admin.customers", icon: Users },
   { href: "/admin/discounts", key: "admin.discounts", icon: Tag },
-  { href: "/admin/data", key: "admin.data", icon: Database },
 ] as const;
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const pathname = usePathname();
-  const logout = useAdminStore((s) => s.logout);
+  const logout = () => void signOut();
   const pendingCount = useOrderStore((s) => s.orders.filter((o) => o.status === "pending").length);
 
   const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
 
   return (
-    <PinGate>
+    <AdminGate>
       <div className="min-h-screen lg:grid lg:grid-cols-[15rem_1fr]">
         <aside className="hidden border-e border-line lg:block">
           <div className="sticky top-0 flex h-screen flex-col">
@@ -120,11 +119,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
         <main id="main" className="min-w-0">
           <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 sm:px-8 lg:py-10">
-            <StorageWarning />
             {children}
           </div>
         </main>
       </div>
-    </PinGate>
+    </AdminGate>
   );
 }

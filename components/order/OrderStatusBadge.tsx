@@ -7,6 +7,7 @@ import type { OrderStatus } from "@/types";
 const VARIANT: Record<OrderStatus, NonNullable<BadgeProps["variant"]>> = {
   pending: "muted",
   confirmed: "outline",
+  shipped: "outline",
   delivered: "solid",
   cancelled: "danger",
 };

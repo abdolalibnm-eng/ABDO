@@ -1,24 +1,65 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { ArrowUpRight, Banknote, CheckCircle2, Copy, MessageCircle, Printer, Receipt } from "lucide-react";
 import { ProductImage } from "@/components/product/ProductImage";
 import { buttonClasses } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton, SkeletonText } from "@/components/ui/Skeleton";
 import { useTranslation } from "@/lib/i18n/useTranslation";
+import { repositories } from "@/lib/repositories";
+import { useAuthStore } from "@/lib/store/authStore";
 import { useOrderStore } from "@/lib/store/orderStore";
 import { toast } from "@/lib/store/toastStore";
 import { formatDate, formatPhone, formatPrice } from "@/lib/utils/format";
 import { buildStoreWhatsAppLink } from "@/lib/utils/whatsapp";
+import type { Order } from "@/types";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 
-export function OrderReceipt({ id }: { id: string }) {
-  const { t, locale } = useTranslation();
-  const status = useOrderStore((s) => s.status);
-  const order = useOrderStore((s) => s.orders.find((o) => o.id === id));
+interface OrderReceiptProps {
+  id: string;
+  /** Guest access token from the confirmation link. */
+  token?: string;
+  /** True right after checkout: shows the thank-you header. */
+  isNew?: boolean;
+}
 
-  if (status !== "ready" && !order) {
+/**
+ * Loads the order with the guest token (get_guest_order RPC) or, for a signed-in
+ * owner or an admin, directly (RLS). Nobody else can read it.
+ */
+export function OrderReceipt({ id, token, isNew }: OrderReceiptProps) {
+  const { t, locale } = useTranslation();
+  const authStatus = useAuthStore((s) => s.status);
+  const signedIn = authStatus === "signedIn";
+  const cached = useOrderStore((s) => s.orders.find((o) => o.id === id));
+  const [fetched, setFetched] = useState<Order | null>(null);
+  const [state, setState] = useState<"loading" | "done">("loading");
+
+  useEffect(() => {
+    if (authStatus === "loading") return;
+    let active = true;
+    (async () => {
+      let found: Order | null = null;
+      try {
+        if (token) found = await repositories.orders.getGuestOrder(id, token);
+        if (!found && authStatus === "signedIn") found = await repositories.orders.getById(id);
+      } catch {
+        found = null;
+      }
+      if (!active) return;
+      setFetched(found);
+      setState("done");
+    })();
+    return () => {
+      active = false;
+    };
+  }, [id, token, authStatus]);
+
+  const order = fetched ?? cached;
+
+  if (state === "loading" && !order) {
     return (
       <div className="mx-auto max-w-3xl px-6 pb-24 pt-[calc(theme(spacing.header)+3rem)]" aria-busy="true">
         <Skeleton className="mb-4 h-4 w-40" />
@@ -60,14 +101,26 @@ export function OrderReceipt({ id }: { id: string }) {
   return (
     <div className="mx-auto max-w-3xl px-6 pb-24 pt-[calc(theme(spacing.header)+3rem)]">
       <div className="mb-10 flex flex-col gap-4">
-        <p className="flex items-center gap-2 text-2xs uppercase tracking-label text-accent">
-          <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-          {t("order.title")}
-        </p>
-        <h1 className="text-3xl font-semibold uppercase tracking-tight text-fg sm:text-5xl">
-          {t("order.thankYou", { name: order.customer.fullName.split(" ")[0] ?? "" })}
-        </h1>
-        <p className="max-w-lg text-sm leading-relaxed text-muted">{t("order.received")}</p>
+        {isNew ? (
+          <>
+            <p className="flex items-center gap-2 text-2xs uppercase tracking-label text-accent">
+              <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+              {t("order.title")}
+            </p>
+            <h1 className="text-3xl font-semibold uppercase tracking-tight text-fg sm:text-5xl">
+              {t("order.thankYou", { name: order.customer.fullName.split(" ")[0] ?? "" })}
+            </h1>
+            <p className="max-w-lg text-sm leading-relaxed text-muted">{t("order.received")}</p>
+          </>
+        ) : (
+          <>
+            <p className="text-2xs uppercase tracking-label text-muted">{t("order.number")}</p>
+            <h1 className="text-3xl font-semibold uppercase tracking-tight text-fg sm:text-5xl" dir="ltr">
+              <span className="rtl:block rtl:text-right">{order.id}</span>
+            </h1>
+          </>
+        )}
+        {token && !signedIn && <p className="print-hidden text-xs text-muted">{t("order.guestLinkHint")}</p>}
       </div>
 
       {/* WhatsApp CTA */}
@@ -175,6 +228,11 @@ export function OrderReceipt({ id }: { id: string }) {
           <span dir="ltr" className="rtl:text-right">
             {formatPhone(order.customer.phone)}
           </span>
+          {order.customer.email && (
+            <span dir="ltr" className="rtl:text-right">
+              {order.customer.email}
+            </span>
+          )}
           <span>{order.customer.address}</span>
           <span>{order.customer.city}</span>
         </address>
@@ -187,6 +245,11 @@ export function OrderReceipt({ id }: { id: string }) {
       </section>
 
       <div className="print-hidden flex flex-col gap-3 border-t border-line pt-8 sm:flex-row">
+        {signedIn && order.userId && (
+          <Link href="/account?tab=orders" className={buttonClasses("ghost", "md")}>
+            {t("order.backToOrders")}
+          </Link>
+        )}
         <Link href="/shop" className={buttonClasses("secondary", "md", "flex-1")}>
           {t("common.continueShopping")}
         </Link>

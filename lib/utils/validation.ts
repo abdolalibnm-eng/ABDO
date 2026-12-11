@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CATEGORIES, ORDER_STATUSES, SIZES } from "@/types";
+import { CATEGORIES } from "@/types";
 import type { TranslationKey } from "@/lib/i18n/dictionaries";
 import { MOROCCAN_CITIES, OTHER_CITY } from "@/data/cities";
 import { isValidMoroccanPhone } from "./phone";
@@ -11,42 +11,138 @@ import { isValidMoroccanPhone } from "./phone";
 const msg = (key: TranslationKey) => ({ message: key });
 
 /* ------------------------------------------------------------------ */
-/* Checkout                                                            */
+/* Shared fields                                                       */
 /* ------------------------------------------------------------------ */
 
 const CITY_VALUES = [...MOROCCAN_CITIES, OTHER_CITY] as const;
 
-export const checkoutSchema = z
+const fullNameField = z
+  .string()
+  .trim()
+  .min(1, msg("validation.fullNameRequired"))
+  .min(3, msg("validation.fullNameShort"))
+  .max(80, msg("validation.fullNameShort"));
+
+const phoneField = z
+  .string()
+  .trim()
+  .min(1, msg("validation.phoneRequired"))
+  .refine(isValidMoroccanPhone, msg("validation.phoneInvalid"));
+
+const emailField = z
+  .string()
+  .trim()
+  .min(1, msg("validation.emailRequired"))
+  .pipe(z.email(msg("validation.emailInvalid")));
+
+const passwordField = z.string().min(8, msg("validation.passwordShort")).max(72, msg("validation.passwordShort"));
+
+/** Structured delivery address (saved addresses and checkout). */
+const addressShape = {
+  label: z.string().trim().max(40, msg("validation.labelLong")).optional(),
+  city: z.string().refine((v) => (CITY_VALUES as readonly string[]).includes(v), msg("validation.cityRequired")),
+  otherCity: z.string().trim().max(60).optional(),
+  neighborhood: z.string().trim().max(80).optional(),
+  street: z
+    .string()
+    .trim()
+    .min(1, msg("validation.streetRequired"))
+    .min(5, msg("validation.addressShort"))
+    .max(200, msg("validation.addressShort")),
+  building: z.string().trim().max(80).optional(),
+  landmark: z.string().trim().max(120).optional(),
+  deliveryNotes: z.string().trim().max(300, msg("validation.notesLong")).optional(),
+};
+
+function requireOtherCity(data: { city: string; otherCity?: string }, ctx: z.RefinementCtx) {
+  if (data.city === OTHER_CITY && !data.otherCity) {
+    ctx.addIssue({ code: "custom", path: ["otherCity"], message: "validation.otherCityRequired" });
+  }
+}
+
+export const addressSchema = z.object(addressShape).superRefine(requireOtherCity);
+export type AddressFormValues = z.input<typeof addressSchema>;
+export type AddressField = keyof AddressFormValues;
+
+/** Joins structured address parts into the one-line address stored on orders. */
+export function formatAddressLine(a: { street: string; building?: string; neighborhood?: string; landmark?: string }): string {
+  return [a.street, a.building, a.neighborhood, a.landmark]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(", ");
+}
+
+/* ------------------------------------------------------------------ */
+/* Checkout                                                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Contact + (optional) new address. When a signed-in customer picks a saved
+ * address, only the contact part is validated (see CheckoutView).
+ */
+export const checkoutContactSchema = z
   .object({
-    fullName: z
-      .string()
-      .trim()
-      .min(1, msg("validation.fullNameRequired"))
-      .min(3, msg("validation.fullNameShort"))
-      .max(80, msg("validation.fullNameShort")),
-    phone: z
-      .string()
-      .trim()
-      .min(1, msg("validation.phoneRequired"))
-      .refine(isValidMoroccanPhone, msg("validation.phoneInvalid")),
-    city: z.string().refine((v) => (CITY_VALUES as readonly string[]).includes(v), msg("validation.cityRequired")),
-    otherCity: z.string().trim().max(60).optional(),
-    address: z
-      .string()
-      .trim()
-      .min(1, msg("validation.addressRequired"))
-      .min(8, msg("validation.addressShort"))
-      .max(250, msg("validation.addressShort")),
-    notes: z.string().trim().max(500, msg("validation.notesLong")).optional(),
+    fullName: fullNameField,
+    phone: phoneField,
+    email: z.string().trim().max(254).optional(),
+    createAccount: z.boolean().optional(),
+    password: z.string().optional(),
   })
   .superRefine((data, ctx) => {
-    if (data.city === OTHER_CITY && !data.otherCity) {
-      ctx.addIssue({ code: "custom", path: ["otherCity"], message: "validation.otherCityRequired" });
+    const email = data.email ?? "";
+    if (email && !z.email().safeParse(email).success) {
+      ctx.addIssue({ code: "custom", path: ["email"], message: "validation.emailInvalid" });
+    }
+    if (data.createAccount) {
+      if (!email) ctx.addIssue({ code: "custom", path: ["email"], message: "validation.emailRequired" });
+      if ((data.password ?? "").length < 8) {
+        ctx.addIssue({ code: "custom", path: ["password"], message: "validation.passwordShort" });
+      }
     }
   });
 
+export const checkoutSchema = z
+  .object({ ...addressShape })
+  .and(checkoutContactSchema)
+  .superRefine((data, ctx) => requireOtherCity(data, ctx));
+
 export type CheckoutFormValues = z.input<typeof checkoutSchema>;
 export type CheckoutField = keyof CheckoutFormValues;
+
+/* ------------------------------------------------------------------ */
+/* Auth & account                                                      */
+/* ------------------------------------------------------------------ */
+
+export const loginSchema = z.object({ email: emailField, password: z.string().min(1, msg("validation.required")) });
+export type LoginField = keyof z.input<typeof loginSchema>;
+
+export const registerSchema = z.object({
+  fullName: fullNameField,
+  phone: phoneField,
+  email: emailField,
+  password: passwordField,
+});
+export type RegisterValues = z.input<typeof registerSchema>;
+export type RegisterField = keyof RegisterValues;
+
+export const emailOnlySchema = z.object({ email: emailField });
+
+export const resetPasswordSchema = z
+  .object({ password: passwordField, confirm: z.string() })
+  .refine((d) => d.password === d.confirm, { path: ["confirm"], message: "validation.passwordMismatch" });
+export type ResetPasswordField = keyof z.input<typeof resetPasswordSchema>;
+
+/** Phone is optional on the profile (Google sign-ups start without one) but must be valid when set. */
+export const profileSchema = z.object({
+  fullName: fullNameField,
+  phone: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || isValidMoroccanPhone(v), msg("validation.phoneInvalid")),
+  email: emailField,
+});
+export type ProfileField = keyof z.input<typeof profileSchema>;
+
 export type FieldErrors<F extends string> = Partial<Record<F, TranslationKey>>;
 
 /** Flattens zod issues to { field: firstErrorKey }. */
@@ -135,76 +231,3 @@ export const discountFormSchema = z
   });
 
 export type DiscountFormValues = z.infer<typeof discountFormSchema>;
-
-/* ------------------------------------------------------------------ */
-/* Backup import                                                       */
-/* ------------------------------------------------------------------ */
-
-const localizedLoose = z.object({ en: z.string(), ar: z.string() });
-
-const productSchema = z.object({
-  id: z.string(),
-  slug: z.string(),
-  name: localizedLoose,
-  description: localizedLoose,
-  fabric: localizedLoose,
-  fit: localizedLoose,
-  care: localizedLoose,
-  category: z.enum(CATEGORIES),
-  price: z.number(),
-  compareAtPrice: z.number().optional(),
-  images: z.array(z.string()),
-  stock: stockSchema,
-  isActive: z.boolean(),
-  isFeatured: z.boolean(),
-  createdAt: z.string(),
-});
-
-const orderSchema = z.object({
-  id: z.string(),
-  items: z.array(
-    z.object({
-      productId: z.string(),
-      slug: z.string(),
-      name: localizedLoose,
-      image: z.string(),
-      size: z.enum(SIZES),
-      price: z.number(),
-      quantity: z.number(),
-    }),
-  ),
-  subtotal: z.number(),
-  discount: z.number(),
-  total: z.number(),
-  discountCode: z.string().optional(),
-  customer: z.object({
-    fullName: z.string(),
-    phone: z.string(),
-    city: z.string(),
-    address: z.string(),
-    notes: z.string(),
-  }),
-  status: z.enum(ORDER_STATUSES),
-  locale: z.enum(["en", "ar"]),
-  paymentMethod: z.literal("cod"),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-});
-
-const discountSchema = z.object({
-  code: z.string(),
-  type: z.enum(["percent", "fixed"]),
-  value: z.number(),
-  minOrder: z.number().optional(),
-  isActive: z.boolean(),
-  usageCount: z.number(),
-  createdAt: z.string(),
-});
-
-export const backupSchema = z.object({
-  version: z.literal(1),
-  exportedAt: z.string(),
-  products: z.array(productSchema),
-  orders: z.array(orderSchema),
-  discounts: z.array(discountSchema),
-});

@@ -36,7 +36,9 @@
     "openSearch": "Open search",
     "openCart": "Open cart, {count} items",
     "home": "Home",
-    "mainNavigation": "Main navigation"
+    "mainNavigation": "Main navigation",
+    "account": "Account",
+    "login": "Log in"
   },
   "categories": {
     "all": "All",
@@ -214,9 +216,28 @@
     "stockIssueUnavailable": "{name} ({size}) is sold out and was removed.",
     "stockIssueInsufficient": "{name} ({size}): only {count} left, quantity updated.",
     "genericError": "Something went wrong. Please try again.",
-    "storageError": "Your browser storage is full. Free some space and try again.",
     "terms": "By placing your order you agree to be contacted by phone or WhatsApp to confirm delivery.",
-    "fixErrors": "Please fix the highlighted fields."
+    "fixErrors": "Please fix the highlighted fields.",
+    "howTitle": "How would you like to check out?",
+    "guest": "Continue as guest",
+    "guestHint": "No account needed. Pay cash on delivery.",
+    "login": "Log in / Create account",
+    "loginHint": "Saved addresses, faster checkout and order tracking.",
+    "signedInAs": "Signed in as {email}",
+    "changeMethod": "Change",
+    "email": "Email",
+    "emailPlaceholder": "you@example.com",
+    "emailHint": "Optional. Used for your order updates.",
+    "createAccount": "Create an account to track my order",
+    "createAccountHint": "We will email you a link to activate it. Your order is linked once you log in.",
+    "password": "Choose a password",
+    "deliveryAddress": "Delivery address",
+    "newAddress": "New address",
+    "saveAddress": "Save this address to my account",
+    "accountCreated": "Account created. Check {email} to activate it.",
+    "accountFailed": "Your order was placed, but the account could not be created: {reason}",
+    "invalidError": "Some details were rejected. Check the form and try again.",
+    "networkError": "Connection problem. Check your internet and try again."
   },
   "validation": {
     "fullNameRequired": "Enter your full name.",
@@ -239,7 +260,13 @@
     "codeTaken": "This code already exists.",
     "percentRange": "Percent must be between 1 and 100.",
     "valuePositive": "Value must be greater than 0.",
-    "urlInvalid": "Enter a valid https image URL."
+    "urlInvalid": "Enter a valid https image URL.",
+    "emailRequired": "Enter your email.",
+    "emailInvalid": "Enter a valid email address.",
+    "passwordShort": "Password must be at least 8 characters.",
+    "passwordMismatch": "Passwords do not match.",
+    "streetRequired": "Enter the street address.",
+    "labelLong": "Keep the label under 40 characters."
   },
   "order": {
     "title": "Order confirmed",
@@ -254,13 +281,16 @@
     "paymentCod": "Cash on delivery",
     "sendWhatsApp": "Send order on WhatsApp",
     "whatsAppHint": "Sending your order on WhatsApp speeds up confirmation.",
-    "notFound": "We couldn't find this order on this device.",
+    "notFound": "We couldn't find this order. Open it from the link on your confirmation page or from your account.",
     "notFoundCta": "Back to shop",
     "copyId": "Copy order number",
     "copied": "Order number copied",
     "qtyTimes": "{size} × {qty}",
     "notes": "Notes",
-    "print": "Print receipt"
+    "print": "Print receipt",
+    "guestLinkHint": "Bookmark this page to check your order status later.",
+    "backToOrders": "Back to my orders",
+    "email": "Email"
   },
   "whatsapp": {
     "greeting": "Hello ZAZA SHOP, I would like to confirm my order.",
@@ -282,6 +312,7 @@
   "status": {
     "pending": "Pending",
     "confirmed": "Confirmed",
+    "shipped": "Shipped",
     "delivered": "Delivered",
     "cancelled": "Cancelled"
   },
@@ -294,7 +325,8 @@
     "payment": "Cash on delivery",
     "exchange": "Free size exchange within 7 days",
     "rights": "All rights reserved.",
-    "madeIn": "Designed in Casablanca"
+    "madeIn": "Designed in Casablanca",
+    "account": "My account"
   },
   "notFound": {
     "title": "Page not found",
@@ -317,23 +349,11 @@
     "products": "Products",
     "orders": "Orders",
     "discounts": "Discounts",
-    "data": "Data",
     "backToStore": "Back to store",
     "logout": "Log out",
-    "pinTitle": "Admin access",
-    "pinPrompt": "Enter your PIN to continue.",
-    "pinLabel": "PIN",
-    "pinSubmit": "Unlock",
-    "pinWrong": "Wrong PIN. {count} attempts left.",
-    "pinLocked": "Too many attempts. Try again in {seconds}s.",
-    "pinNotice": "Client-side PIN for demo use only. Move to real authentication before going live.",
-    "sessionExpired": "Session expired. Enter your PIN again.",
-    "storageNearFull": "Browser storage is {percent}% full ({used} of {budget}). Use image URLs instead of uploads, or export a backup and remove old images.",
-    "storageUsage": "Storage used: {used} of {budget}",
-    "saveFailedQuota": "Save failed: browser storage is full.",
     "stats": {
       "revenue": "Revenue",
-      "revenueHint": "Confirmed and delivered orders",
+      "revenueHint": "Confirmed, shipped and delivered orders",
       "orders": "Orders",
       "avgOrder": "Average order value",
       "pending": "Pending",
@@ -348,7 +368,8 @@
       "noLowStock": "All sizes are well stocked.",
       "noSales": "No sales yet.",
       "ordersByStatus": "Orders by status",
-      "recentOrders": "Recent orders"
+      "recentOrders": "Recent orders",
+      "shipped": "Shipped"
     },
     "productsPage": {
       "title": "Products",
@@ -423,7 +444,8 @@
       "imageAlt": "Product image {index}",
       "cover": "Cover",
       "save": "Save product",
-      "create": "Create product"
+      "create": "Create product",
+      "uploadFailedServer": "Upload failed. Check that you are signed in as an admin."
     },
     "ordersPage": {
       "title": "Orders",
@@ -461,7 +483,10 @@
       "notes": "Notes",
       "noNotes": "No notes",
       "language": "Language",
-      "updated": "Last updated"
+      "updated": "Last updated",
+      "markShipped": "Mark shipped",
+      "account": "Customer account",
+      "guest": "Guest order"
     },
     "discountsPage": {
       "title": "Discount codes",
@@ -495,30 +520,192 @@
       "enableShort": "Enable",
       "disableShort": "Disable"
     },
-    "dataPage": {
-      "title": "Data and backup",
-      "intro": "All store data lives in this browser. Export regular backups.",
-      "exportCsvTitle": "Orders CSV",
-      "exportCsvBody": "One row per order, opens in Excel or Google Sheets.",
-      "exportCsv": "Export orders CSV",
-      "exportJsonTitle": "Full backup",
-      "exportJsonBody": "Products, orders and discount codes as a JSON file.",
-      "exportJson": "Export backup",
-      "importTitle": "Restore backup",
-      "importBody": "Replaces all current products, orders and discount codes with the file contents.",
-      "import": "Import backup",
-      "importConfirmTitle": "Replace all store data?",
-      "importConfirmBody": "This backup contains {products} products, {orders} orders and {discounts} codes. Current data will be overwritten.",
-      "importConfirm": "Replace data",
-      "importSuccess": "Backup restored",
-      "importInvalid": "This file is not a valid ZAZA SHOP backup.",
-      "exported": "Backup downloaded",
-      "resetTitle": "Reset to sample data",
-      "resetBody": "Restores the original sample products, orders and discount code.",
-      "reset": "Reset store",
-      "resetConfirmTitle": "Reset all data?",
-      "resetConfirmBody": "Everything will be replaced with the sample data. Export a backup first if you need it.",
-      "resetDone": "Store reset to sample data"
+    "customers": "Customers",
+    "login": {
+      "title": "Admin access",
+      "body": "Log in with an admin account.",
+      "notAdmin": "This account does not have admin access.",
+      "switchAccount": "Log out and switch account",
+      "notConfigured": "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local."
+    },
+    "customersPage": {
+      "title": "Customers",
+      "count": "{count} customers",
+      "search": "Search by name, phone or email",
+      "empty": "No customers yet.",
+      "noMatch": "No customers match your search.",
+      "name": "Name",
+      "phone": "Phone",
+      "email": "Email",
+      "orders": "Orders",
+      "spent": "Total spent",
+      "lastOrder": "Last order",
+      "joined": "Joined {date}",
+      "view": "View {name}",
+      "ordersTitle": "Orders",
+      "addressesTitle": "Addresses",
+      "noOrders": "No orders yet.",
+      "noAddresses": "No saved addresses.",
+      "admin": "Admin",
+      "noPhone": "Not provided",
+      "never": "Never"
+    },
+    "saveFailedForbidden": "Not allowed. Log in again with an admin account."
+  },
+  "auth": {
+    "email": "Email",
+    "emailPlaceholder": "you@example.com",
+    "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "or": "or",
+    "google": "Continue with Google",
+    "logout": "Log out",
+    "login": {
+      "title": "Log in",
+      "subtitle": "Welcome back.",
+      "submit": "Log in",
+      "submitting": "Logging in",
+      "forgot": "Forgot password?",
+      "noAccount": "New to ZAZA SHOP?",
+      "createAccount": "Create an account",
+      "resend": "Resend verification email",
+      "resent": "Verification email sent. Check your inbox."
+    },
+    "register": {
+      "title": "Create account",
+      "subtitle": "Track your orders, save delivery addresses and keep a wishlist.",
+      "fullName": "Full name",
+      "phone": "Phone number",
+      "passwordHint": "At least 8 characters.",
+      "submit": "Create account",
+      "submitting": "Creating account",
+      "haveAccount": "Already have an account?",
+      "login": "Log in",
+      "checkEmailTitle": "Check your email",
+      "checkEmailBody": "We sent a verification link to {email}. Open it to activate your account.",
+      "noLoginNeeded": "You can keep shopping without an account."
+    },
+    "strength": {
+      "label": "Password strength: {level}",
+      "0": "Too short",
+      "1": "Weak",
+      "2": "Fair",
+      "3": "Good",
+      "4": "Strong"
+    },
+    "forgot": {
+      "title": "Reset password",
+      "body": "Enter your email and we will send you a link to choose a new password.",
+      "submit": "Send reset link",
+      "submitting": "Sending",
+      "sentTitle": "Check your email",
+      "sentBody": "If an account exists for {email}, a reset link is on its way.",
+      "back": "Back to log in"
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "password": "New password",
+      "confirm": "Confirm password",
+      "submit": "Update password",
+      "submitting": "Updating",
+      "done": "Password updated.",
+      "invalidLink": "This link is invalid or has expired. Request a new one.",
+      "requestNew": "Request a new link"
+    },
+    "callback": {
+      "working": "Signing you in",
+      "failed": "This link is invalid or has expired.",
+      "back": "Back to log in"
+    },
+    "errors": {
+      "invalidCredentials": "Email or password is incorrect.",
+      "emailNotConfirmed": "Verify your email first. Check your inbox for the link.",
+      "emailTaken": "An account with this email already exists. Log in instead.",
+      "weakPassword": "Choose a stronger password.",
+      "samePassword": "Choose a password different from the current one.",
+      "rateLimited": "Too many attempts. Wait a minute and try again.",
+      "network": "Connection problem. Check your internet and try again.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "account": {
+    "title": "Account",
+    "greeting": "Hello, {name}",
+    "signedInAs": "Signed in as {email}",
+    "tabs": {
+      "profile": "Profile",
+      "addresses": "Addresses",
+      "orders": "My orders",
+      "wishlist": "Wishlist"
+    },
+    "profile": {
+      "title": "Profile",
+      "fullName": "Full name",
+      "phone": "Phone number",
+      "email": "Email",
+      "emailHint": "Changing your email sends a confirmation link to the new address.",
+      "save": "Save changes",
+      "saving": "Saving",
+      "saved": "Profile saved",
+      "emailPending": "Confirm the change from the link sent to {email}.",
+      "password": "Password",
+      "changePassword": "Change password"
+    },
+    "addresses": {
+      "title": "Delivery addresses",
+      "add": "Add address",
+      "edit": "Edit address",
+      "new": "New address",
+      "empty": "No saved addresses yet.",
+      "label": "Label",
+      "labelPlaceholder": "Home, Work...",
+      "labelFallback": "Address",
+      "city": "City",
+      "neighborhood": "Neighborhood",
+      "neighborhoodPlaceholder": "Maarif, Agdal, Gueliz...",
+      "street": "Street address",
+      "streetPlaceholder": "Street name and number",
+      "building": "Building / apartment",
+      "buildingPlaceholder": "Imm. 12, Apt 4",
+      "landmark": "Nearby landmark",
+      "landmarkPlaceholder": "Next to the pharmacy...",
+      "deliveryNotes": "Notes for the delivery person",
+      "deliveryNotesPlaceholder": "Call when you arrive, gate code...",
+      "default": "Default",
+      "makeDefault": "Set as default",
+      "isDefault": "Use as my default address",
+      "saved": "Address saved",
+      "deleted": "Address deleted",
+      "defaultSet": "Default address updated",
+      "deleteTitle": "Delete address?",
+      "deleteBody": "\"{label}\" will be removed from your account.",
+      "editLabel": "Edit {label}",
+      "deleteLabel": "Delete {label}"
+    },
+    "orders": {
+      "empty": "You have not placed any orders yet.",
+      "emptyCta": "Start shopping",
+      "itemsCount": "{count} items",
+      "view": "View details",
+      "reorder": "Reorder",
+      "reordered": "{count} items added to your cart",
+      "reorderNone": "These items are no longer available.",
+      "cancel": "Cancel order",
+      "cancelTitle": "Cancel this order?",
+      "cancelBody": "Order {id} will be cancelled. Only pending orders can be cancelled.",
+      "keep": "Keep order",
+      "cancelled": "Order cancelled"
+    },
+    "wishlist": {
+      "empty": "Your wishlist is empty.",
+      "emptyCta": "Browse the shop",
+      "add": "Save {name} to wishlist",
+      "remove": "Remove {name} from wishlist",
+      "added": "Saved to your wishlist",
+      "removed": "Removed from your wishlist",
+      "loginRequired": "Log in to save items to your wishlist.",
+      "loginAction": "Log in"
     }
   }
 }
